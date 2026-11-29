@@ -13,44 +13,37 @@ fi
 # Installing the third-party software and the appropriate env variables.
 pushd "$THIRD_PARTY_DIR" 2>/dev/null || { mkdir -p "$THIRD_PARTY_DIR"; pushd "$THIRD_PARTY_DIR"; }
 
-# Download nltk stanford dependencies
-# Downloaded to $THIRD_PARTY_DIR/stanford-corenlp
-# stanford_corenlp_package_zip_name=$(curl -s 'https://stanfordnlp.github.io/CoreNLP/' | grep -o 'stanford-corenlp-full-.*\.zip' | head -n1)
-stanford_corenlp_package_zip_name="stanford-corenlp-4.5.1.zip"
-[[ ${stanford_corenlp_package_zip_name} =~ (.+)\.zip ]]
-stanford_corenlp_package_name=${BASH_REMATCH[1]}
-if [[ ! -d "${stanford_corenlp_package_name}" ]]; then
-    curl -L "https://nlp.stanford.edu/software/$stanford_corenlp_package_zip_name" -o "${stanford_corenlp_package_zip_name}"
-    # wget -nv "https://nlp.stanford.edu/software/$stanford_corenlp_package_zip_name"
-    unzip -q "${stanford_corenlp_package_zip_name}"
-    rm "${stanford_corenlp_package_zip_name}"
-    mv "${stanford_corenlp_package_name}" 'stanford-corenlp'
+# --- Reliable Stanford CoreNLP, Parser, and Postagger block ---
+
+# 1. CoreNLP: Official Hugging Face distribution.
+if [[ ! -d "stanford-corenlp" ]]; then
+    curl -fL --retry 5 --retry-all-errors \
+        "https://huggingface.co/stanfordnlp/CoreNLP/resolve/main/stanford-corenlp-latest.zip" \
+        -o "stanford-corenlp-latest.zip"
+    unzip -q "stanford-corenlp-latest.zip"
+    rm "stanford-corenlp-latest.zip"
+    find . -maxdepth 1 -type d -regex "\./stanford-corenlp-[0-9]+\.[0-9]+\.[0-9]+" \
+        -execdir mv {} "stanford-corenlp" \; 2>/dev/null || true
 fi
 
-# Downloaded to $THIRD_PARTY_DIR/stanford-parser
-# stanford_parser_package_zip_name=$(curl -s 'https://nlp.stanford.edu/software/lex-parser.shtml' | grep -o 'stanford-parser-full-.*\.zip' | head -n1)
-stanford_parser_package_zip_name="stanford-parser-full-2018-10-17.zip"
-[[ ${stanford_parser_package_zip_name} =~ (.+)\.zip ]]
-stanford_parser_package_name=${BASH_REMATCH[1]}
-if [[ ! -d "${stanford_parser_package_name}" ]]; then
-    curl -L "https://nlp.stanford.edu/software/$stanford_parser_package_zip_name" -o "${stanford_parser_package_zip_name}"
-    # wget -nv "https://nlp.stanford.edu/software/$stanford_parser_package_zip_name"
-    unzip -q "${stanford_parser_package_zip_name}"
-    rm "${stanford_parser_package_zip_name}"
-    mv "${stanford_parser_package_name}" 'stanford-parser'
+# 2. Parser: Tsinghua mirror (verified to exist).
+if [[ ! -d "stanford-parser" ]]; then
+    curl -fL --retry 5 --retry-all-errors \
+        "https://mirrors.tuna.tsinghua.edu.cn/macports/distfiles/stanford-parser/stanford-parser-4.2.0.zip" \
+        -o "stanford-parser-4.2.0.zip"
+    unzip -q "stanford-parser-4.2.0.zip"
+    rm "stanford-parser-4.2.0.zip"
+    mv "stanford-parser-4.2.0" "stanford-parser"
 fi
 
-# Downloaded to $THIRD_PARTY_DIR/stanford-postagger
-# stanford_tagger_package_zip_name=$(curl -s 'https://nlp.stanford.edu/software/tagger.shtml' | grep -o 'stanford-postagger-full-.*\.zip' | head -n1)
-stanford_tagger_package_zip_name="stanford-postagger-full-2018-10-16.zip"
-[[ ${stanford_tagger_package_zip_name} =~ (.+)\.zip ]]
-stanford_tagger_package_name=${BASH_REMATCH[1]}
-if [[ ! -d "${stanford_tagger_package_name}" ]]; then
-    curl -L "https://nlp.stanford.edu/software/$stanford_tagger_package_zip_name" -o "${stanford_tagger_package_zip_name}"
-    # wget -nv "https://nlp.stanford.edu/software/$stanford_tagger_package_zip_name"
-    unzip -q "${stanford_tagger_package_zip_name}"
-    rm "${stanford_tagger_package_zip_name}"
-    mv "${stanford_tagger_package_name}" 'stanford-postagger'
+# 3. Postagger: BME mirror (verified to exist).
+if [[ ! -d "stanford-postagger" ]]; then
+    curl -fL --retry 5 --retry-all-errors \
+        "http://sandbox.hlt.bme.hu/~gaebor/StanfordCoreNLP/stanford-postagger-full-2018-02-27.zip" \
+        -o "stanford-postagger-full-2018-02-27.zip"
+    unzip -q "stanford-postagger-full-2018-02-27.zip"
+    rm "stanford-postagger-full-2018-02-27.zip"
+    mv "stanford-postagger-full-2018-02-27" "stanford-postagger"
 fi
 
 # Download SENNA to $THIRD_PARTY_DIR/senna
