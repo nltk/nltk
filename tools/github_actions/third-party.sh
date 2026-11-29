@@ -2,6 +2,19 @@
 # This install script is used in our GitHub Actions CI.
 # See .github/workflows/ci.yml
 
+verify_sha256() {
+    local expected="$1" file="$2" actual
+    if command -v sha256sum >/dev/null 2>&1; then
+        actual=$(sha256sum "$file" | cut -d' ' -f1)
+    else
+        actual=$(shasum -a 256 "$file" | cut -d' ' -f1)
+    fi
+    [[ "$actual" == "$expected" ]] || {
+        echo "SHA-256 mismatch for $file: expected $expected, got $actual"
+        exit 1
+    }
+}
+
 set -e
 
 # Use the THIRD_PARTY_DIR environment variable set by the workflow.
@@ -53,7 +66,8 @@ if [[ ! -d "stanford-parser" ]]; then
     curl -fL --retry 5 --retry-all-errors \
         "https://mirrors.tuna.tsinghua.edu.cn/macports/distfiles/stanford-parser/${stanford_parser_zip_name}" \
         -o "${stanford_parser_zip_name}"
-    echo "${stanford_parser_sha256}  ${stanford_parser_zip_name}" | sha256sum -c
+    # This failed on macos: echo "${stanford_parser_sha256}  ${stanford_parser_zip_name}" | sha256sum -c
+    verify_sha256 "${stanford_parser_sha256}" "${stanford_parser_zip_name}"
     unzip -q "${stanford_parser_zip_name}"
     rm "${stanford_parser_zip_name}"
     if [[ ! -d "stanford-parser-full-2020-11-17" ]]; then
