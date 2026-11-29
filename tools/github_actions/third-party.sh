@@ -33,7 +33,12 @@ if [[ ! -d "stanford-parser" ]]; then
         -o "stanford-parser-4.2.0.zip"
     unzip -q "stanford-parser-4.2.0.zip"
     rm "stanford-parser-4.2.0.zip"
-    mv "stanford-parser-4.2.0" "stanford-parser"
+
+    if [[ ! -d "stanford-parser-full-2020-11-17" ]]; then
+        echo "Error: expected directory stanford-parser-full-2020-11-17 not found."
+        exit 1
+    fi
+    mv "stanford-parser-full-2020-11-17" "stanford-parser"
 fi
 
 # 3. Postagger: BME mirror (verified to exist).
