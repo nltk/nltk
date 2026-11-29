@@ -15,25 +15,47 @@ pushd "$THIRD_PARTY_DIR" 2>/dev/null || { mkdir -p "$THIRD_PARTY_DIR"; pushd "$T
 
 # --- Reliable Stanford CoreNLP, Parser, and Postagger block ---
 
-# 1. CoreNLP: Official Hugging Face distribution.
+# 1. CoreNLP — official Hugging Face distribution.
 if [[ ! -d "stanford-corenlp" ]]; then
     curl -fL --retry 5 --retry-all-errors \
         "https://huggingface.co/stanfordnlp/CoreNLP/resolve/main/stanford-corenlp-latest.zip" \
         -o "stanford-corenlp-latest.zip"
     unzip -q "stanford-corenlp-latest.zip"
     rm "stanford-corenlp-latest.zip"
-    find . -maxdepth 1 -type d -regex "\./stanford-corenlp-[0-9]+\.[0-9]+\.[0-9]+" \
-        -execdir mv {} "stanford-corenlp" \; 2>/dev/null || true
+
+    # Portable rename: BSD find on macOS does not support -execdir.
+    extracted=""
+    for d in stanford-corenlp-*/; do
+        if [[ -d "$d" ]]; then
+            extracted="$d"
+            break
+        fi
+    done
+    if [[ -z "$extracted" ]]; then
+        echo "Error: no stanford-corenlp-* directory found after unzip."
+        ls -la
+        exit 1
+    fi
+    mv "$extracted" "stanford-corenlp"
+
+    # Sanity check: the jar NLTK greps for must exist.
+    if ! ls stanford-corenlp/stanford-corenlp-*.jar >/dev/null 2>&1; then
+        echo "Error: stanford-corenlp jar not present after rename."
+        ls -la stanford-corenlp
+        exit 1
+    fi
 fi
 
-# 2. Parser: Tsinghua mirror (verified to exist).
+# 2. Parser: Tsinghua mirror (verified to exist), integrity-checked.
+stanford_parser_zip_name="stanford-parser-4.2.0.zip"
+stanford_parser_sha256="8c2110c78f7f82b66bcf91089a18e415669eda4346bbd9a6e3bc2bde63e5fed1"
 if [[ ! -d "stanford-parser" ]]; then
     curl -fL --retry 5 --retry-all-errors \
-        "https://mirrors.tuna.tsinghua.edu.cn/macports/distfiles/stanford-parser/stanford-parser-4.2.0.zip" \
-        -o "stanford-parser-4.2.0.zip"
-    unzip -q "stanford-parser-4.2.0.zip"
-    rm "stanford-parser-4.2.0.zip"
-
+        "https://mirrors.tuna.tsinghua.edu.cn/macports/distfiles/stanford-parser/${stanford_parser_zip_name}" \
+        -o "${stanford_parser_zip_name}"
+    echo "${stanford_parser_sha256}  ${stanford_parser_zip_name}" | sha256sum -c
+    unzip -q "${stanford_parser_zip_name}"
+    rm "${stanford_parser_zip_name}"
     if [[ ! -d "stanford-parser-full-2020-11-17" ]]; then
         echo "Error: expected directory stanford-parser-full-2020-11-17 not found."
         exit 1
