@@ -2,6 +2,19 @@
 # This install script is used in our GitHub Actions CI.
 # See .github/workflows/ci.yml
 
+verify_sha256() {
+    local expected="$1" file="$2" actual
+    if command -v sha256sum >/dev/null 2>&1; then
+        actual=$(sha256sum "$file" | cut -d' ' -f1)
+    else
+        actual=$(shasum -a 256 "$file" | cut -d' ' -f1)
+    fi
+    [[ "$actual" == "$expected" ]] || {
+        echo "SHA-256 mismatch for $file: expected $expected, got $actual"
+        exit 1
+    }
+}
+
 set -e
 
 # Use the THIRD_PARTY_DIR environment variable set by the workflow.
@@ -13,44 +26,65 @@ fi
 # Installing the third-party software and the appropriate env variables.
 pushd "$THIRD_PARTY_DIR" 2>/dev/null || { mkdir -p "$THIRD_PARTY_DIR"; pushd "$THIRD_PARTY_DIR"; }
 
-# Download nltk stanford dependencies
-# Downloaded to $THIRD_PARTY_DIR/stanford-corenlp
-# stanford_corenlp_package_zip_name=$(curl -s 'https://stanfordnlp.github.io/CoreNLP/' | grep -o 'stanford-corenlp-full-.*\.zip' | head -n1)
-stanford_corenlp_package_zip_name="stanford-corenlp-4.5.1.zip"
-[[ ${stanford_corenlp_package_zip_name} =~ (.+)\.zip ]]
-stanford_corenlp_package_name=${BASH_REMATCH[1]}
-if [[ ! -d "${stanford_corenlp_package_name}" ]]; then
-    curl -L "https://nlp.stanford.edu/software/$stanford_corenlp_package_zip_name" -o "${stanford_corenlp_package_zip_name}"
-    # wget -nv "https://nlp.stanford.edu/software/$stanford_corenlp_package_zip_name"
-    unzip -q "${stanford_corenlp_package_zip_name}"
-    rm "${stanford_corenlp_package_zip_name}"
-    mv "${stanford_corenlp_package_name}" 'stanford-corenlp'
+# --- Reliable Stanford CoreNLP, Parser, and Postagger block ---
+
+# 1. CoreNLP — official Hugging Face distribution.
+if [[ ! -d "stanford-corenlp" ]]; then
+    curl -fL --retry 5 --retry-all-errors \
+        "https://huggingface.co/stanfordnlp/CoreNLP/resolve/main/stanford-corenlp-latest.zip" \
+        -o "stanford-corenlp-latest.zip"
+    unzip -q "stanford-corenlp-latest.zip"
+    rm "stanford-corenlp-latest.zip"
+
+    # Portable rename: BSD find on macOS does not support -execdir.
+    extracted=""
+    for d in stanford-corenlp-*/; do
+        if [[ -d "$d" ]]; then
+            extracted="$d"
+            break
+        fi
+    done
+    if [[ -z "$extracted" ]]; then
+        echo "Error: no stanford-corenlp-* directory found after unzip."
+        ls -la
+        exit 1
+    fi
+    mv "$extracted" "stanford-corenlp"
+
+    # Sanity check: the jar NLTK greps for must exist.
+    if ! ls stanford-corenlp/stanford-corenlp-*.jar >/dev/null 2>&1; then
+        echo "Error: stanford-corenlp jar not present after rename."
+        ls -la stanford-corenlp
+        exit 1
+    fi
 fi
 
-# Downloaded to $THIRD_PARTY_DIR/stanford-parser
-# stanford_parser_package_zip_name=$(curl -s 'https://nlp.stanford.edu/software/lex-parser.shtml' | grep -o 'stanford-parser-full-.*\.zip' | head -n1)
-stanford_parser_package_zip_name="stanford-parser-full-2018-10-17.zip"
-[[ ${stanford_parser_package_zip_name} =~ (.+)\.zip ]]
-stanford_parser_package_name=${BASH_REMATCH[1]}
-if [[ ! -d "${stanford_parser_package_name}" ]]; then
-    curl -L "https://nlp.stanford.edu/software/$stanford_parser_package_zip_name" -o "${stanford_parser_package_zip_name}"
-    # wget -nv "https://nlp.stanford.edu/software/$stanford_parser_package_zip_name"
-    unzip -q "${stanford_parser_package_zip_name}"
-    rm "${stanford_parser_package_zip_name}"
-    mv "${stanford_parser_package_name}" 'stanford-parser'
+# 2. Parser: Tsinghua mirror (verified to exist), integrity-checked.
+stanford_parser_zip_name="stanford-parser-4.2.0.zip"
+stanford_parser_sha256="8c2110c78f7f82b66bcf91089a18e415669eda4346bbd9a6e3bc2bde63e5fed1"
+if [[ ! -d "stanford-parser" ]]; then
+    curl -fL --retry 5 --retry-all-errors \
+        "https://mirrors.tuna.tsinghua.edu.cn/macports/distfiles/stanford-parser/${stanford_parser_zip_name}" \
+        -o "${stanford_parser_zip_name}"
+    # This failed on macos: echo "${stanford_parser_sha256}  ${stanford_parser_zip_name}" | sha256sum -c
+    verify_sha256 "${stanford_parser_sha256}" "${stanford_parser_zip_name}"
+    unzip -q "${stanford_parser_zip_name}"
+    rm "${stanford_parser_zip_name}"
+    if [[ ! -d "stanford-parser-full-2020-11-17" ]]; then
+        echo "Error: expected directory stanford-parser-full-2020-11-17 not found."
+        exit 1
+    fi
+    mv "stanford-parser-full-2020-11-17" "stanford-parser"
 fi
 
-# Downloaded to $THIRD_PARTY_DIR/stanford-postagger
-# stanford_tagger_package_zip_name=$(curl -s 'https://nlp.stanford.edu/software/tagger.shtml' | grep -o 'stanford-postagger-full-.*\.zip' | head -n1)
-stanford_tagger_package_zip_name="stanford-postagger-full-2018-10-16.zip"
-[[ ${stanford_tagger_package_zip_name} =~ (.+)\.zip ]]
-stanford_tagger_package_name=${BASH_REMATCH[1]}
-if [[ ! -d "${stanford_tagger_package_name}" ]]; then
-    curl -L "https://nlp.stanford.edu/software/$stanford_tagger_package_zip_name" -o "${stanford_tagger_package_zip_name}"
-    # wget -nv "https://nlp.stanford.edu/software/$stanford_tagger_package_zip_name"
-    unzip -q "${stanford_tagger_package_zip_name}"
-    rm "${stanford_tagger_package_zip_name}"
-    mv "${stanford_tagger_package_name}" 'stanford-postagger'
+# 3. Postagger: BME mirror (verified to exist).
+if [[ ! -d "stanford-postagger" ]]; then
+    curl -fL --retry 5 --retry-all-errors \
+        "http://sandbox.hlt.bme.hu/~gaebor/StanfordCoreNLP/stanford-postagger-full-2018-02-27.zip" \
+        -o "stanford-postagger-full-2018-02-27.zip"
+    unzip -q "stanford-postagger-full-2018-02-27.zip"
+    rm "stanford-postagger-full-2018-02-27.zip"
+    mv "stanford-postagger-full-2018-02-27" "stanford-postagger"
 fi
 
 # Download SENNA to $THIRD_PARTY_DIR/senna
