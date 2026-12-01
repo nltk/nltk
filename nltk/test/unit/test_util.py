@@ -115,3 +115,12 @@ def test_transitive_closure_does_not_mutate_input():
     assert set(graph) == set(snapshot)
     # the same set objects, not new-but-equal ones
     assert all(graph[k] is original_sets[k] for k in snapshot)
+
+
+@pytest.mark.parametrize("name", ["util", "metrics"])
+def test_top_level_module_attribute_is_the_top_level_module(name):
+    import sys
+
+    import nltk
+
+    assert getattr(nltk, name) is sys.modules[f"nltk.{name}"]
