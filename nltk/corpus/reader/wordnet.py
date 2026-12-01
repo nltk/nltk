@@ -2564,36 +2564,50 @@ class WordNetCorpusReader(CorpusReader):
     def compute_extrinsic_legacy(
         self, direct_counts=None, pos=None, smoothing=0, accumulate=0
     ):
-        """
-        Generates legacy Extrinsic IC by applying recursive path-summation.
+        """Generates legacy Extrinsic IC by applying recursive path-summation.
+
         Includes cycle-detection to prevent RecursionError on WN anomalies.
         """
         if pos is None:
-            pos = ("n", "v")
+            pos = (NOUN, VERB)
+        elif isinstance(pos, str):
+            pos = (pos,)
+
         if direct_counts is None:
-            direct_counts = self.get_direct_counts(pos)
+            direct_counts = self._get_direct_counts(pos)
 
         ic = {p: {} for p in pos}
 
-        def legacy_freq(ss):
-            if ss in memo:
-                return memo[ss]
-            if ss in visiting:
-                return 0
-            visiting.add(ss)
-            fq = direct_counts[p].get(ss, 0)
-            freq = fq + sum(legacy_freq(hypo) for hypo in ss._narrower()) + accumulate
-            visiting.remove(ss)
-            memo[ss] = freq
-            return freq
-
         for p in pos:
+            ic[p][0] = 0
             memo = {}
             visiting = set()  # Cycle breaker
+
+            def legacy_freq(ss):
+                if ss in memo:
+                    return memo[ss]
+                if ss in visiting:
+                    return 0
+                visiting.add(ss)
+
+                fq = direct_counts[p].get(ss, 0)
+                freq = (
+                    fq + sum(legacy_freq(hypo) for hypo in ss._narrower()) + accumulate
+                )
+
+                visiting.remove(ss)
+                memo[ss] = freq
+                return freq
+
             synsets = list(self.all_synsets(p))
             for ss in synsets:
-                ic[p][ss.offset()] = legacy_freq(ss) + smoothing
-            ic[p][0] = sum(direct_counts[p].values())
+                freq = legacy_freq(ss) + smoothing
+                ic[p][ss.offset()] = freq
+
+                # Single-pass root accumulation
+                if not ss._broader():
+                    ic[p][0] += freq
+
         return ic
 
     def compute_intrinsic_ic(self, pos=None, lang="eng"):

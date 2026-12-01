@@ -3,7 +3,9 @@ from unittest.mock import patch
 import pytest
 
 from nltk.corpus import wordnet as wn
-from nltk.corpus.reader.wordnet import lcs_ic
+from nltk.corpus import wordnet_ic
+from nltk.corpus.reader.wordnet import information_content, lcs_ic
+from nltk.data import FileSystemPathPointer
 
 
 @pytest.fixture(scope="module")
@@ -52,6 +54,41 @@ class TestDynamicWordNetIC:
 
         assert export_file.exists()
         assert export_file.read_text(encoding="utf-8").startswith("wnver::")
+
+    def test_export_ic_dat_roundtrip(self, shared_ic, tmp_path):
+        """Verify exported IC structures preserve normalization totals and IC scores after reload."""
+        export_file = tmp_path / "test_wordnet_ic.dat"
+        wn.export_ic_dat(shared_ic, str(export_file))
+
+        with patch.object(wordnet_ic, "_root", FileSystemPathPointer(tmp_path)):
+            reloaded_ic = wordnet_ic.ic("test_wordnet_ic.dat")
+
+        # 1. Check virtual root normalization parity
+        assert reloaded_ic["n"][0] == shared_ic["n"][0]
+
+        # 2. Check IC calculation parity on sample synset
+        dog = wn.synset("dog.n.01")
+        val_orig = information_content(dog, shared_ic)
+        val_reloaded = information_content(dog, reloaded_ic)
+        assert abs(val_orig - val_reloaded) < 1e-9
+
+    def test_compute_extrinsic_legacy_roundtrip(self, shared_direct_counts, tmp_path):
+        """Verify compute_extrinsic_legacy root normalization and roundtrip reload integrity."""
+        legacy_ic = wn.compute_extrinsic_legacy(
+            direct_counts=shared_direct_counts, pos=("n",), smoothing=1
+        )
+        export_file = tmp_path / "test_legacy_ic.dat"
+        wn.export_ic_dat(legacy_ic, str(export_file))
+
+        with patch.object(wordnet_ic, "_root", FileSystemPathPointer(tmp_path)):
+            reloaded_ic = wordnet_ic.ic("test_legacy_ic.dat")
+
+        # Virtual root normalization total matches after roundtrip
+        assert legacy_ic["n"][0] == reloaded_ic["n"][0]
+
+        # Taxonomy root yields non-negative Information Content
+        entity = wn.synset("entity.n.01")
+        assert information_content(entity, legacy_ic) >= 0.0
 
     def test_compute_ic_dag_closure_isolated(self):
         """Fast isolated test verifying topological closure propagation."""
