@@ -2574,7 +2574,7 @@ class WordNetCorpusReader(CorpusReader):
             pos = (pos,)
 
         if direct_counts is None:
-            direct_counts = self._get_direct_counts(pos)
+            direct_counts = self.get_direct_counts(pos)
 
         ic = {p: {} for p in pos}
 
