@@ -30,17 +30,16 @@ def string_span_tokenize(s, sep):
     """
     if len(sep) == 0:
         raise ValueError("Token delimiter must not be empty")
+    # Yield one span per item of ``s.split(sep)``, including the empty tokens
+    # before a leading separator and after a trailing one, so that
+    # ``StringTokenizer.span_tokenize`` lines up with its ``tokenize``.
     left = 0
     while True:
-        try:
-            right = s.index(sep, left)
-            if right != 0:
-                yield left, right
-        except ValueError:
-            if left != len(s):
-                yield left, len(s)
+        right = s.find(sep, left)
+        if right == -1:
+            yield left, len(s)
             break
-
+        yield left, right
         left = right + len(sep)
 
 
