@@ -20,7 +20,7 @@ from nltk.tokenize import (
     sent_tokenize,
     word_tokenize,
 )
-from nltk.tokenize.simple import CharTokenizer
+from nltk.tokenize.simple import CharTokenizer, SpaceTokenizer, TabTokenizer
 from nltk.tokenize.treebank import TreebankWordDetokenizer
 
 from . import _mp_ctx
@@ -1076,6 +1076,26 @@ class TestTokenize:
             (9, 10),
             (10, 11),
         ]
+
+    @pytest.mark.parametrize(
+        "tokenizer, text",
+        [
+            (SpaceTokenizer(), " a b"),
+            (SpaceTokenizer(), "  a"),
+            (SpaceTokenizer(), "a b "),
+            (SpaceTokenizer(), " "),
+            (SpaceTokenizer(), ""),
+            (TabTokenizer(), "	a	b	"),
+        ],
+    )
+    def test_string_tokenizer_spans_keep_edge_empty_tokens(
+        self, tokenizer, text
+    ) -> None:
+        # tokenize() is str.split(), which keeps the empty tokens around a
+        # leading or trailing separator; span_tokenize() must slice to the
+        # same tokens.
+        spans = list(tokenizer.span_tokenize(text))
+        assert [text[start:end] for start, end in spans] == tokenizer.tokenize(text)
 
 
 class TestStanfordSegmenterClasspathValidation:
