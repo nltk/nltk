@@ -20,7 +20,7 @@ stanford_corenlp_package_zip_name="stanford-corenlp-4.5.1.zip"
 [[ ${stanford_corenlp_package_zip_name} =~ (.+)\.zip ]]
 stanford_corenlp_package_name=${BASH_REMATCH[1]}
 if [[ ! -d "${stanford_corenlp_package_name}" ]]; then
-    curl -L "https://nlp.stanford.edu/software/$stanford_corenlp_package_zip_name" -o "${stanford_corenlp_package_zip_name}"
+    curl -fL --retry 5 --retry-all-errors "https://nlp.stanford.edu/software/$stanford_corenlp_package_zip_name" -o "${stanford_corenlp_package_zip_name}"
     # wget -nv "https://nlp.stanford.edu/software/$stanford_corenlp_package_zip_name"
     unzip -q "${stanford_corenlp_package_zip_name}"
     rm "${stanford_corenlp_package_zip_name}"
@@ -33,7 +33,7 @@ stanford_parser_package_zip_name="stanford-parser-full-2018-10-17.zip"
 [[ ${stanford_parser_package_zip_name} =~ (.+)\.zip ]]
 stanford_parser_package_name=${BASH_REMATCH[1]}
 if [[ ! -d "${stanford_parser_package_name}" ]]; then
-    curl -L "https://nlp.stanford.edu/software/$stanford_parser_package_zip_name" -o "${stanford_parser_package_zip_name}"
+    curl -fL --retry 5 --retry-all-errors "https://nlp.stanford.edu/software/$stanford_parser_package_zip_name" -o "${stanford_parser_package_zip_name}"
     # wget -nv "https://nlp.stanford.edu/software/$stanford_parser_package_zip_name"
     unzip -q "${stanford_parser_package_zip_name}"
     rm "${stanford_parser_package_zip_name}"
@@ -46,7 +46,7 @@ stanford_tagger_package_zip_name="stanford-postagger-full-2018-10-16.zip"
 [[ ${stanford_tagger_package_zip_name} =~ (.+)\.zip ]]
 stanford_tagger_package_name=${BASH_REMATCH[1]}
 if [[ ! -d "${stanford_tagger_package_name}" ]]; then
-    curl -L "https://nlp.stanford.edu/software/$stanford_tagger_package_zip_name" -o "${stanford_tagger_package_zip_name}"
+    curl -fL --retry 5 --retry-all-errors "https://nlp.stanford.edu/software/$stanford_tagger_package_zip_name" -o "${stanford_tagger_package_zip_name}"
     # wget -nv "https://nlp.stanford.edu/software/$stanford_tagger_package_zip_name"
     unzip -q "${stanford_tagger_package_zip_name}"
     rm "${stanford_tagger_package_zip_name}"
