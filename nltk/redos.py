@@ -69,6 +69,7 @@ __all__ = [
     "MAX_REPEAT_PRODUCT",
     "TimedPattern",
     "error",
+    "PatternRefusedError",
     "check_pattern",
     "compile",
     "source_of",
@@ -107,6 +108,17 @@ class error(_re.error):
     redos and still ``except re.error:`` keep working -- the ``regex`` engine
     redos wraps raises its own ``regex.error`` that is *not* a ``re.error``, so
     :func:`compile` normalises an engine compile failure to this type.
+    """
+
+
+class PatternRefusedError(error, ValueError):
+    """Raised by :func:`check_pattern` (and so by :func:`compile`) for a pattern
+    refused as a compile-time DoS: too long, nested too deeply, with too many
+    capturing groups or too large a repetition.
+
+    It is an :class:`error` (and so a :class:`re.error`), as documented, and also
+    a :class:`ValueError`, so existing ``except ValueError:`` handlers keep
+    working.
     """
 
 
@@ -431,7 +443,9 @@ def _skip_group_introducer(scan, open_idx, n):
 def check_pattern(src):
     """Refuse a regex source that is a compile-time DoS before it reaches any
     engine: over-long, too deeply nested (parser recursion / stack overflow), or
-    with a counted repetition whose expansion is too large. Raises ``ValueError``.
+    with a counted repetition whose expansion is too large. Raises
+    :class:`PatternRefusedError`, which is both an :class:`error` (so a
+    :class:`re.error`) and a :class:`ValueError`.
 
     Call this before compiling a caller-supplied pattern with ``re``/``regex``
     directly (:func:`compile` already calls it). ``src`` is the pattern string
@@ -443,7 +457,7 @@ def check_pattern(src):
     else:
         return  # not a string source: let the engine validate / raise
     if len(scan) > MAX_PATTERN_LENGTH:
-        raise ValueError(
+        raise PatternRefusedError(
             f"regex source is {len(scan)} chars (> {MAX_PATTERN_LENGTH}); refusing "
             "to compile a pattern that large (CWE-1333 compile-time DoS)"
         )
@@ -479,7 +493,7 @@ def check_pattern(src):
                 class_depth += 1
                 depth += 1
                 if depth > MAX_NESTING_DEPTH:
-                    raise ValueError(depth_msg)
+                    raise PatternRefusedError(depth_msg)
             elif ch == "]":
                 class_depth -= 1
                 depth -= 1
@@ -492,11 +506,11 @@ def check_pattern(src):
             class_depth = 1
             depth += 1
             if depth > MAX_NESTING_DEPTH:
-                raise ValueError(depth_msg)
+                raise PatternRefusedError(depth_msg)
         elif ch == "(":
             depth += 1
             if depth > MAX_NESTING_DEPTH:
-                raise ValueError(depth_msg)
+                raise PatternRefusedError(depth_msg)
             # Count only capturing groups (the compile cost is quadratic in those):
             # a plain "(" and the named forms "(?P<n>", "(?<n>" and "(?'n'" capture;
             # every other "(?..." (non-capture, lookaround, flags, comment) does not.
@@ -508,7 +522,7 @@ def check_pattern(src):
             ):
                 group_count += 1
                 if group_count > MAX_GROUP_COUNT:
-                    raise ValueError(group_msg)
+                    raise PatternRefusedError(group_msg)
             cost.append(0)
             if i + 1 < n and scan[i + 1] == "?":
                 # Skip a group introducer ((?:, (?P<name>, (?=, (?<!, (?#..., ...)
@@ -534,7 +548,7 @@ def check_pattern(src):
                 # than let the engine int() a huge digit run); otherwise it is a
                 # literal ``{``.
                 if i + 1 < n and scan[i + 1].isdigit():
-                    raise ValueError(repeat_msg)
+                    raise PatternRefusedError(repeat_msg)
                 m = None
             else:
                 m = _repeat_min(scan[i + 1 : j])
@@ -546,7 +560,7 @@ def check_pattern(src):
                 cost[-1] += last * (mult - 1)
                 last *= mult
                 if last > MAX_REPEAT_PRODUCT or cost[-1] > MAX_REPEAT_PRODUCT:
-                    raise ValueError(repeat_msg)
+                    raise PatternRefusedError(repeat_msg)
                 i = j + 1
                 continue
         elif ch in "*+?":
@@ -558,7 +572,7 @@ def check_pattern(src):
             last = 1
         i += 1
     if cost[0] > MAX_REPEAT_PRODUCT:
-        raise ValueError(repeat_msg)
+        raise PatternRefusedError(repeat_msg)
 
 
 def source_of(pattern):
