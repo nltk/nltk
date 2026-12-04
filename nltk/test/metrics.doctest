@@ -84,10 +84,32 @@ Miscellaneous Measures
 ----------------------
 
 Rank Correlation works with two dictionaries mapping keys to ranks.
-The dictionaries should have the same set of keys.
 
     >>> spearman_correlation({'e':1, 't':2, 'a':3}, {'e':1, 'a':2, 't':3})
     0.5
+
+Items with tied scores have the same rank. Reversing the order of two groups
+still gives a perfect negative correlation:
+
+    >>> first = ranks_from_scores([('e', 5), ('t', 5), ('a', 2)])
+    >>> second = ranks_from_scores([('a', 9), ('e', 1), ('t', 1)])
+    >>> spearman_correlation(first, second)
+    -1.0
+
+Only shared items determine the rank positions:
+
+    >>> spearman_correlation({'e': 0, 't': 1, 'a': 2}, {'a': 0, 'e': 1})
+    -1.0
+
+When fewer than two items are shared, the result is 0.0. Two constant
+rankings are treated as identical ties:
+
+    >>> spearman_correlation({'e': 0, 't': 0}, {'e': 0, 't': 0})
+    1.0
+    >>> spearman_correlation({'e': 0, 't': 0}, {'e': 0, 't': 1})
+    0.0
+    >>> spearman_correlation({'e': 0}, {'e': 3, 't': 1})
+    0.0
 
 Windowdiff uses a sliding window in comparing two segmentations of the same input (e.g. tokenizations, chunkings).
 Segmentations are represented using strings of zeros and ones.
