@@ -25,6 +25,8 @@ The timeout is monkeypatched short so the suite stays fast; payloads are long
 enough that 2**N backtracking cannot finish inside any small window.
 """
 
+import re
+
 import pytest
 
 from nltk import redos
@@ -180,6 +182,34 @@ class TestExpandedBackstopFamily:
         ):
             with pytest.raises(ValueError):
                 redos.compile(bomb)
+
+    @pytest.mark.parametrize(
+        "bomb",
+        [
+            "a" * (redos.MAX_PATTERN_LENGTH + 1),  # over length
+            "(" * (redos.MAX_NESTING_DEPTH + 5),  # over nesting
+            "(a)" * (redos.MAX_GROUP_COUNT + 1),  # too many capturing groups
+            "(abc){9999999}",  # counted-repetition blow-up
+        ],
+        ids=["length", "nesting", "groups", "repetition"],
+    )
+    def test_refused_pattern_raises_documented_error_type(self, bomb):
+        # Documented as nltk.redos.error (a re.error subclass); still a
+        # ValueError so existing ``except ValueError:`` handlers keep working.
+        with pytest.raises(redos.PatternRefusedError) as info:
+            redos.compile(bomb)
+        assert isinstance(info.value, redos.error)
+        assert isinstance(info.value, re.error)
+        assert isinstance(info.value, ValueError)
+
+    def test_tokenizer_refusal_is_redos_error(self, monkeypatch):
+        # The reproduction from issue #4057: a pattern over the length limit
+        # passed to RegexpTokenizer must raise redos.error, as documented.
+        from nltk.tokenize import RegexpTokenizer
+
+        monkeypatch.setattr(redos, "MAX_PATTERN_LENGTH", 3)
+        with pytest.raises(redos.error):
+            RegexpTokenizer("bird").tokenize("the bird sings")
 
     def test_benign_large_input_still_processes_fast(self):
         with timing.budget(3.0):
