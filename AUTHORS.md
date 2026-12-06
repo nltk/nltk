@@ -32,6 +32,7 @@
 - Chen-Fu Chiang
 - Dmitry Chichkov
 - Jinyoung Choi
+- Asım Mirza Çiftler
 - Andrew Clausen
 - Lucas Champollion
 - Graham Christensen

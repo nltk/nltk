@@ -299,6 +299,20 @@ class TestTokenize:
         tokens = tokenizer.tokenize("justification")
         assert tokens == ["jus", "ti", "fi", "ca", "tion"]
 
+    @pytest.mark.parametrize(
+        "word",
+        ["justification", "idea", "apple", "ottawa", "sentence"],
+    )
+    def test_syllable_tokenizer_case(self, word):
+        """
+        Test that SyllableTokenizer splits a word the same way whatever its case.
+        """
+        tokenizer = SyllableTokenizer()
+        syllables = tokenizer.tokenize(word)
+        assert len(syllables) > 1
+        for variant in (word.upper(), word.capitalize()):
+            assert [s.lower() for s in tokenizer.tokenize(variant)] == syllables
+
     def test_syllable_tokenizer_numbers(self):
         """
         Test SyllableTokenizer tokenizer.
