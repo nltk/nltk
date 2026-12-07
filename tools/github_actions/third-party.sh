@@ -80,34 +80,23 @@ fi
 # Installing the third-party software and the appropriate env variables.
 pushd "$THIRD_PARTY_DIR" 2>/dev/null || { mkdir -p "$THIRD_PARTY_DIR"; pushd "$THIRD_PARTY_DIR"; }
 
-# Download nltk stanford dependencies. nlp.stanford.edu has been
-# unreachable (#4051), so the Stanford tools come from the working
-# sources adopted in #4052, each verified against a pinned SHA-256
-# digest computed from the file that source serves.
+# Download nltk stanford dependencies from Stanford's own download
+# server, downloads.cs.stanford.edu. nlp.stanford.edu has been
+# unreachable (#4051); this host serves the same distributions over
+# HTTPS, each verified against a pinned SHA-256 digest computed from
+# the file it serves (Option A in the #4063 discussion).
 # Downloaded to $THIRD_PARTY_DIR/stanford-corenlp
-# CoreNLP comes from Stanford's official Hugging Face distribution,
-# pinned to a fixed revision so the digest below stays meaningful; the
-# "latest" file it serves at that revision is CoreNLP 4.6.0.
-stanford_corenlp_package_zip_name="stanford-corenlp-latest.zip"
+# CoreNLP 4.6.0: this file is byte-identical to the one in Stanford's
+# official Hugging Face distribution (same digest).
+stanford_corenlp_package_zip_name="stanford-corenlp-4.6.0.zip"
 stanford_corenlp_sha256="761ed3020fcfd3e05222848d4240fa7029459e7efcf01f1c01e381cc0a3be597"
+[[ ${stanford_corenlp_package_zip_name} =~ (.+)\.zip ]]
+stanford_corenlp_package_name=${BASH_REMATCH[1]}
 if [[ ! -d 'stanford-corenlp' ]]; then
-    download_pinned "https://huggingface.co/stanfordnlp/CoreNLP/resolve/c0026d06d552f0ca543a9c42cf697afac87c27fc/$stanford_corenlp_package_zip_name" "${stanford_corenlp_package_zip_name}" "${stanford_corenlp_sha256}"
+    download_pinned "https://downloads.cs.stanford.edu/nlp/software/$stanford_corenlp_package_zip_name" "${stanford_corenlp_package_zip_name}" "${stanford_corenlp_sha256}"
     unzip -q "${stanford_corenlp_package_zip_name}"
     rm "${stanford_corenlp_package_zip_name}"
-    # The extracted directory is versioned (stanford-corenlp-4.6.0);
-    # find it rather than assuming a name.
-    stanford_corenlp_extracted=""
-    for d in stanford-corenlp-*/; do
-        if [[ -d "$d" ]]; then
-            stanford_corenlp_extracted="$d"
-            break
-        fi
-    done
-    if [[ -z "$stanford_corenlp_extracted" ]]; then
-        echo "Error: no stanford-corenlp-* directory found after unzip." >&2
-        exit 1
-    fi
-    mv "${stanford_corenlp_extracted}" 'stanford-corenlp'
+    mv "${stanford_corenlp_package_name}" 'stanford-corenlp'
     if ! ls stanford-corenlp/stanford-corenlp-*.jar >/dev/null 2>&1; then
         echo "Error: stanford-corenlp jar not present after rename." >&2
         exit 1
@@ -115,28 +104,24 @@ if [[ ! -d 'stanford-corenlp' ]]; then
 fi
 
 # Downloaded to $THIRD_PARTY_DIR/stanford-parser
-# Parser 4.2.0 from the MacPorts mirror at Tsinghua University; its
-# digest matches the one recorded in #4052.
-stanford_parser_package_zip_name="stanford-parser-4.2.0.zip"
-stanford_parser_sha256="8c2110c78f7f82b66bcf91089a18e415669eda4346bbd9a6e3bc2bde63e5fed1"
-stanford_parser_package_name="stanford-parser-full-2020-11-17"
+stanford_parser_package_zip_name="stanford-parser-full-2018-10-17.zip"
+stanford_parser_sha256="92d852af54c0727c2367b9ce267c53bf08f1551a08ec5dd92c357b8cc7b2bcd9"
+[[ ${stanford_parser_package_zip_name} =~ (.+)\.zip ]]
+stanford_parser_package_name=${BASH_REMATCH[1]}
 if [[ ! -d 'stanford-parser' ]]; then
-    download_pinned "https://mirrors.tuna.tsinghua.edu.cn/macports/distfiles/stanford-parser/$stanford_parser_package_zip_name" "${stanford_parser_package_zip_name}" "${stanford_parser_sha256}"
+    download_pinned "https://downloads.cs.stanford.edu/nlp/software/$stanford_parser_package_zip_name" "${stanford_parser_package_zip_name}" "${stanford_parser_sha256}"
     unzip -q "${stanford_parser_package_zip_name}"
     rm "${stanford_parser_package_zip_name}"
     mv "${stanford_parser_package_name}" 'stanford-parser'
 fi
 
 # Downloaded to $THIRD_PARTY_DIR/stanford-postagger
-# Postagger full-2018-02-27 from the BME mirror. That host serves plain
-# HTTP only, so the pinned digest is what makes this download safe to
-# use (CWE-494).
-stanford_tagger_package_zip_name="stanford-postagger-full-2018-02-27.zip"
-stanford_tagger_sha256="d8a70a9c4563d148e86669c6e163536a66cdbe41f96aea430b768520c2c4ff0e"
+stanford_tagger_package_zip_name="stanford-postagger-full-2018-10-16.zip"
+stanford_tagger_sha256="daae101e62315aedcb26d75710c2898879149933b56181c00b2f00903b31eb33"
 [[ ${stanford_tagger_package_zip_name} =~ (.+)\.zip ]]
 stanford_tagger_package_name=${BASH_REMATCH[1]}
 if [[ ! -d 'stanford-postagger' ]]; then
-    download_pinned "http://sandbox.hlt.bme.hu/~gaebor/StanfordCoreNLP/$stanford_tagger_package_zip_name" "${stanford_tagger_package_zip_name}" "${stanford_tagger_sha256}"
+    download_pinned "https://downloads.cs.stanford.edu/nlp/software/$stanford_tagger_package_zip_name" "${stanford_tagger_package_zip_name}" "${stanford_tagger_sha256}"
     unzip -q "${stanford_tagger_package_zip_name}"
     rm "${stanford_tagger_package_zip_name}"
     mv "${stanford_tagger_package_name}" 'stanford-postagger'
