@@ -294,7 +294,10 @@ def _replace_html_entities(text, keep=(), remove_illegal=True, encoding="utf-8")
             # to bytes 80-9F in the Windows-1252 encoding. For more info
             # see: https://en.wikipedia.org/wiki/ISO/IEC_8859-1#Similar_character_sets
             elif 0x80 <= number <= 0x9F:
-                return bytes((number,)).decode("cp1252")
+                try:
+                    return bytes((number,)).decode("cp1252")
+                except UnicodeDecodeError:
+                    number = None  # undefined in cp1252 (e.g. 0x81): illegal
             # A character outside the BMP is sometimes escaped as its UTF-16
             # surrogate pair, e.g. "&#55357;&#56845;" for U+1F60D. Join a
             # pair into that character; a lone surrogate is no character

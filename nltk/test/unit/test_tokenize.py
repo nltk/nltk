@@ -115,6 +115,25 @@ class TestTokenize:
         assert _replace_html_entities(text, remove_illegal=False) == text
 
     @pytest.mark.parametrize(
+        "remove_illegal, expected", [(True, "ab"), (False, "a&#129;b")]
+    )
+    def test_replace_html_entities_undefined_cp1252_byte(
+        self, remove_illegal, expected
+    ):
+        """
+        0x81 has no character in cp1252, so its entity is illegal, not a crash.
+        """
+        from nltk.tokenize.casual import _replace_html_entities
+
+        assert (
+            _replace_html_entities("a&#129;b", remove_illegal=remove_illegal)
+            == expected
+        )
+        assert (
+            _replace_html_entities("a&#150;b", remove_illegal=remove_illegal) == "a–b"
+        )
+
+    @pytest.mark.parametrize(
         "test_input, expecteds",
         [
             (
