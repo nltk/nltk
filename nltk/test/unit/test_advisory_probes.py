@@ -1616,3 +1616,113 @@ def test_w674_corpus_view_existence_oracle_probe_has_teeth() -> None:
     assert status == probes.VULNERABLE, detail
     assert "existence oracle" in detail, detail
     assert probe()[0] == probes.FIXED
+
+
+def test_numpy_loader_probe_has_teeth(monkeypatch):
+    """Make the allowlist loader permissive; the probe must flip VULNERABLE.
+
+    The probe only reports FIXED when the loader raises UnpicklingError; any
+    other outcome means the submodule sink was reached, which is exactly what
+    the teeth test has to prove the probe catches.
+    """
+    module = importlib.import_module(
+        "nltk.test.unit.security_probes.ghsa_c59x_vh6j_3w8v"
+    )
+    probe = probes.PROBES["GHSA-c59x-vh6j-3w8v"]
+    assert probe()[0] == probes.FIXED
+
+    monkeypatch.setattr(module, "allowlisted_pickle_load", lambda *a, **k: None)
+    status, evidence = probe()
+    assert status == probes.VULNERABLE, evidence
+    assert "Submodule sink" in evidence, evidence
+
+    monkeypatch.undo()
+    assert probe()[0] == probes.FIXED
+
+
+def test_java_jar_probe_has_teeth(monkeypatch):
+    """Neuter the -jar refusal only; the probe's first attack must flip.
+
+    The probe's -jar and @argfile checks are independent: patching java so the
+    -jar call returns cleanly while @argfile still refuses proves the first
+    check is load-bearing on its own.
+    """
+    module = importlib.import_module(
+        "nltk.test.unit.security_probes.ghsa_x8q7_6c7m_52gw"
+    )
+    probe = probes.PROBES["GHSA-x8q7-6c7m-52gw"]
+    assert probe()[0] == probes.FIXED
+
+    def fake_java(cmd=None, classpath=None, **kwargs):
+        if cmd and cmd[0] == "-jar":
+            return None  # simulate unguarded launch
+        raise ValueError("blocked")
+
+    monkeypatch.setattr(module, "java", fake_java)
+    status, evidence = probe()
+    assert status == probes.VULNERABLE, evidence
+    assert "-jar" in evidence, evidence
+
+    monkeypatch.undo()
+    assert probe()[0] == probes.FIXED
+
+
+def test_java_argfile_probe_has_teeth(monkeypatch):
+    """Neuter the @argfile refusal only; the probe's second attack must flip."""
+    module = importlib.import_module(
+        "nltk.test.unit.security_probes.ghsa_x8q7_6c7m_52gw"
+    )
+    probe = probes.PROBES["GHSA-x8q7-6c7m-52gw"]
+    assert probe()[0] == probes.FIXED
+
+    def fake_java(cmd=None, classpath=None, **kwargs):
+        if cmd and cmd[0] == "-jar":
+            raise ValueError("blocked -jar")
+        if any(isinstance(t, str) and t.startswith("@") for t in (cmd or [])):
+            return None  # simulate unguarded launch
+        raise ValueError("blocked")
+
+    monkeypatch.setattr(module, "java", fake_java)
+    status, evidence = probe()
+    assert status == probes.VULNERABLE, evidence
+    assert "@argfile" in evidence, evidence
+
+    monkeypatch.undo()
+    assert probe()[0] == probes.FIXED
+
+
+def test_depth_probe_rejects_unrelated_valueerror(monkeypatch):
+    """Any ValueError is not FIXED; only the depth guard's message is."""
+    from nltk.parse.dependencygraph import DependencyGraph
+
+    probe = probes.PROBES["GHSA-rh8m-wqhc-qmrf"]
+    assert probe()[0] == probes.FIXED
+
+    def boom(self):
+        raise ValueError("disconnected fragment")
+
+    monkeypatch.setattr(DependencyGraph, "tree", boom)
+    status, evidence = probe()
+    assert status == probes.VULNERABLE, evidence
+    assert "Unexpected ValueError" in evidence, evidence
+
+    monkeypatch.undo()
+    assert probe()[0] == probes.FIXED
+
+
+def test_depth_probe_accepts_the_depth_guard(monkeypatch):
+    """The guard's own ValueError (with MAX_DEPTH) is FIXED."""
+    from nltk.parse.dependencygraph import DependencyGraph
+
+    probe = probes.PROBES["GHSA-rh8m-wqhc-qmrf"]
+
+    def boom(self):
+        raise ValueError("DependencyGraph._tree() exceeded MAX_DEPTH=64.")
+
+    monkeypatch.setattr(DependencyGraph, "tree", boom)
+    status, evidence = probe()
+    assert status == probes.FIXED, evidence
+    assert "MAX_DEPTH" in evidence, evidence
+
+    monkeypatch.undo()
+    assert probe()[0] == probes.FIXED
