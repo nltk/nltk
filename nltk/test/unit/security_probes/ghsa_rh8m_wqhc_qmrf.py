@@ -2,6 +2,12 @@ from nltk.parse.dependencygraph import DependencyGraph
 
 from ._base import FIXED, VULNERABLE, probe
 
+# Exact prefix of the guard's ValueError at dependencygraph.py:474:
+#     raise ValueError(f"DependencyGraph._tree() exceeded MAX_DEPTH={max_depth}.")
+# Matching only this prefix means an unrelated ValueError (a malformed CoNLL,
+# a NUL label, a disconnected fragment, ...) cannot be reported as FIXED.
+_DEPTH_GUARD_MARKER = "DependencyGraph._tree() exceeded MAX_DEPTH="
+
 
 @probe("GHSA-rh8m-wqhc-qmrf")
 def probe_ghsa_rh8m_wqhc_qmrf():
@@ -20,7 +26,9 @@ def probe_ghsa_rh8m_wqhc_qmrf():
         graph.tree()
         return FIXED, "Tree traversal completed within operational bounds"
     except ValueError as e:
-        return FIXED, f"Recursion depth limit safely caught by parser: {e}"
+        if _DEPTH_GUARD_MARKER in str(e):
+            return FIXED, f"Recursion depth limit safely caught by parser: {e}"
+        return VULNERABLE, f"Unexpected ValueError during graph traversal: {e}"
     except RecursionError as e:
         return VULNERABLE, f"Unhandled RecursionError during graph traversal: {e}"
     except Exception as e:

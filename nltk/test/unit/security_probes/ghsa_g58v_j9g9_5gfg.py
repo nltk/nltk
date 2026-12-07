@@ -4,7 +4,7 @@ import tempfile
 import nltk.data
 from nltk.corpus.reader.api import CorpusReader
 
-from ._base import FIXED, VULNERABLE, probe
+from ._base import FIXED, STATIC, VULNERABLE, probe
 
 
 @probe("GHSA-g58v-j9g9-5gfg")
@@ -29,7 +29,13 @@ def probe_ghsa_g58v_j9g9_5gfg():
                 f.write("sensitive content")
 
             symlink_path = os.path.join(root_dir, "symlink_dir")
-            os.symlink(unauth_real, symlink_path)
+            try:
+                os.symlink(unauth_real, symlink_path, target_is_directory=True)
+            except OSError as e:
+                # No symlink privilege / no support on this filesystem: the
+                # attack never executed, so STATIC (matches _base.STATIC's
+                # "attack not executed" contract), not FIXED.
+                return STATIC, f"cannot create directory symlink: {e}"
 
             reader = CorpusReader(root_dir, r".*")
 
