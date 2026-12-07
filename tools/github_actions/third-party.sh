@@ -52,14 +52,14 @@ download_pinned() {
     for attempt in 1 2 3 4 5; do
         rc=0
         if [[ -s "$file" ]]; then
-            curl -fL -C - --connect-timeout 10 "$url" -o "$file" || rc=$?
+            curl -fL -C - --connect-timeout 10 --speed-limit 1 --speed-time 60 "$url" -o "$file" || rc=$?
             if [[ "$rc" == 33 ]]; then
                 # The server does not support resuming; start over.
                 rm -f "$file"
                 continue
             fi
         else
-            curl -fL --connect-timeout 10 "$url" -o "$file" || rc=$?
+            curl -fL --connect-timeout 10 --speed-limit 1 --speed-time 60 "$url" -o "$file" || rc=$?
         fi
         [[ "$rc" == 0 ]] && break
         if [[ "$attempt" == 5 ]]; then
