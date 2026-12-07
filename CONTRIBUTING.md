@@ -23,7 +23,7 @@ important are:
 - [nltk/nltk](https://github.com/nltk/nltk/), the main repository with code
   related to the library;
 - [nltk/nltk_data](https://github.com/nltk/nltk_data), repository with data
-  related to corpora, taggers and other useful data that are not shipped by
+  related to corpora, taggers, and other useful data that are not shipped by
   default with the library, which can be downloaded by `nltk.downloader`;
 - [nltk/nltk.github.com](https://github.com/nltk/nltk.github.com), NLTK website
   with information about the library, documentation, link for downloading NLTK
