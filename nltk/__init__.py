@@ -207,12 +207,18 @@ if importlib.util.find_spec("tkinter"):
 
 # explicitly import all top-level modules (ensuring
 # they override the same names inadvertently imported
-# from a subpackage)
+# from a subpackage). ``from nltk import util`` cannot do this: it returns the
+# ``nltk.util`` attribute when one exists, and the star imports above have
+# already bound it to ``nltk.stem.util`` (and ``metrics`` to
+# ``nltk.translate.metrics``). ``import_module`` returns the real module.
 
-from nltk import ccg, chunk, classify, collocations
-from nltk import data, featstruct, grammar, help, inference, metrics
-from nltk import misc, parse, probability, sem, stem, wsd
-from nltk import tag, tbl, text, tokenize, translate, tree, util
+for _name in (
+    "ccg chunk classify collocations data featstruct grammar help inference "
+    "metrics misc parse probability sem stem wsd tag tbl text tokenize "
+    "translate tree util"
+).split():
+    globals()[_name] = importlib.import_module(f"nltk.{_name}")
+del _name
 
 
 # FIXME:  override any accidentally imported demo, see https://github.com/nltk/nltk/issues/2116
