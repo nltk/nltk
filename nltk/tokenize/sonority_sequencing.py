@@ -82,7 +82,10 @@ class SyllableTokenizer(TokenizerI):
                 "bcdgtkpqxhj",  # stops.
             ]
 
-        self.vowels = sonority_hierarchy[0]
+        # phoneme_map gives upper case letters the sonority of their lower
+        # case form, so upper case vowels count as vowels too.
+        vowels = sonority_hierarchy[0]
+        self.vowels = "".join(dict.fromkeys(vowels + vowels.upper()))
         self.phoneme_map = {}
         for i, level in enumerate(sonority_hierarchy):
             for c in level:
