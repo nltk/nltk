@@ -19,3 +19,20 @@ class TestSnowballStemmer(unittest.TestCase):
                     "",
                     f"Stemmer for '{language}' failed to return empty string.",
                 )
+
+    def test_hungarian_long_o_and_u_letters(self):
+        """
+        Hungarian ő (U+0151) and ű (U+0171) count as vowels, and the case
+        endings -ről, -ből and -től are removed after them like after other
+        vowels.
+        """
+        stemmer = SnowballStemmer("hungarian")
+        expected = {
+            "házról": "ház",
+            "kőről": "kő",
+            "adófizetőktől": "adófizető",
+            "tűből": "tű",
+        }
+        for word, stem in expected.items():
+            with self.subTest(word=word):
+                self.assertEqual(stem, stemmer.stem(word))
