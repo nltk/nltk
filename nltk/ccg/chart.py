@@ -48,6 +48,7 @@ from nltk.ccg.combinator import (
 from nltk.ccg.lexicon import Token, fromstring
 from nltk.ccg.logic import *
 from nltk.parse import ParserI
+from nltk.parse import chart as _parse_chart
 from nltk.parse.chart import (
     DEFAULT_MAX_TIME,
     MAX_PARSE_TREES,
@@ -337,8 +338,24 @@ class CCGChart(Chart):
     # Constructs the trees for a given parse. Unfortnunately, the parse trees need to be
     # constructed slightly differently to those in the default Chart class, so it has to
     # be reimplemented
-    def _trees(self, edge, complete, memo, tree_class, budget=None):
+    def _trees(self, edge, complete, memo, tree_class, budget=None, _depth=0):
         assert complete, "CCGChart cannot build incomplete trees"
+
+        # Bound the recursion depth so a deeply nested / unary-recursive CCG
+        # grammar cannot exhaust the Python stack and raise an uncaught
+        # RecursionError (CWE-674; GHSA-r8vr-vhp5-x7v7). Mirrors Chart._trees.
+        # Read the cap from the module at call time (not an import-time copy) so
+        # overriding nltk.parse.chart.MAX_PARSE_DEPTH applies here too.
+        max_depth = _parse_chart.MAX_PARSE_DEPTH
+        if _depth > max_depth:
+            raise ValueError(
+                "Refusing to extract parse trees: the parse tree exceeded the "
+                "recursion-depth limit of %d. A deeply nested or "
+                "unary-recursive grammar would otherwise exhaust the Python "
+                "stack and raise an uncaught RecursionError (CWE-674). Parse "
+                "with a shallower grammar, or raise "
+                "nltk.parse.chart.MAX_PARSE_DEPTH." % max_depth
+            )
 
         # Share the same node-construction budget as the base Chart so a
         # highly-ambiguous CCG grammar cannot make tree extraction exponential
@@ -361,7 +378,8 @@ class CCGChart(Chart):
 
         for cpl in self.child_pointer_lists(edge):
             child_choices = [
-                self._trees(cp, complete, memo, tree_class, budget) for cp in cpl
+                self._trees(cp, complete, memo, tree_class, budget, _depth + 1)
+                for cp in cpl
             ]
             for children in itertools.product(*child_choices):
                 budget.spend()
