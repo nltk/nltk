@@ -818,6 +818,7 @@ class ArabicStemmer(_StandardStemmer):
         self.is_noun = True
         self.is_defined = False
 
+        self.suffixes_verb_step1_success = False
         self.suffix_verb_step2a_success = False
         self.suffix_verb_step2b_success = False
         self.suffix_noun_step2c2_success = False
