@@ -2814,7 +2814,7 @@ class HungarianStemmer(_LanguageSpecificStemmer):
 
     """
 
-    __vowels = "aeiou\xf6\xfc\xe1\xe9\xed\xf3\xf5\xfa\xfb"
+    __vowels = "aeiou\xf6\xfc\xe1\xe9\xed\xf3\u0151\xfa\u0171"
     __digraphs = ("cs", "dz", "dzs", "gy", "ly", "ny", "ty", "zs")
     __double_consonants = (
         "bb",
@@ -2857,11 +2857,11 @@ class HungarianStemmer(_LanguageSpecificStemmer):
         "val",
         "vel",
         "t\xf3l",
-        "t\xf5l",
+        "t\u0151l",
         "r\xf3l",
-        "r\xf5l",
+        "r\u0151l",
         "b\xf3l",
-        "b\xf5l",
+        "b\u0151l",
         "hoz",
         "hez",
         "h\xf6z",
