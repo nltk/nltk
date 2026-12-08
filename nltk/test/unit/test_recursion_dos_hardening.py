@@ -187,8 +187,23 @@ def _attack_verbnet_index_helper():
     reader._index_helper(root, "give-13.1.xml")
 
 
+def _attack_chart_trees_cfg():
+    # A deep unary chain in an (untrusted) CFG makes Chart._trees recurse once
+    # per link while reading trees off the chart (GHSA-r8vr-vhp5-x7v7). Chart
+    # recognition for the single token is cheap; the defect is in extraction.
+    from nltk import CFG
+    from nltk.parse.chart import ChartParser
+
+    rules = ["S -> A0"]
+    rules += ["A%d -> A%d" % (i, i + 1) for i in range(DEEP)]
+    rules.append("A%d -> 'a'" % DEEP)
+    parser = ChartParser(CFG.fromstring("\n".join(rules)))
+    list(parser.parse(["a"]))
+
+
 #: name -> (attack callable, the bounded exception it must raise)
 ATTACKS = {
+    "chart._trees (CFG unary chain)": (_attack_chart_trees_cfg, ValueError),
     "tree.fromlist": (_attack_tree_fromlist, ValueError),
     "tree.fromstring": (_attack_tree_fromstring, ValueError),
     "logic.read_type": (_attack_read_type, LogicalExpressionException),
@@ -360,3 +375,75 @@ def test_benign_verbnet_index_helper():
     root.set("ID", "give-13.1")
     reader._index_helper(root, "give-13.1.xml")
     assert reader._class_to_fileid["give-13.1"] == "give-13.1.xml"
+
+
+# Chart tree-extraction depth guard (Chart._trees / CCGChart._trees), the
+# unmirrored sibling of the DependencyGraph._tree fix. The CFG case is in the
+# ATTACKS matrix above (default + raised-limit coverage); the CCG twin and the
+# cap-interaction checks are below.
+
+
+def test_ccg_chart_trees_deep_chain_raises_valueerror():
+    """CCGChart._trees is the twin of Chart._trees: a deep application chain
+    must raise a bounded ValueError, never an uncaught RecursionError
+    (CWE-674). The cap is lowered and the chain kept short so the test is fast
+    and so it also confirms the CCG path honours a runtime MAX_PARSE_DEPTH
+    override; max_time=None keeps the separate recognition-time guard from
+    pre-empting the extraction-depth guard under test.
+    """
+    from nltk.ccg import chart as ccgchart
+    from nltk.ccg.lexicon import fromstring
+    from nltk.parse import chart as chartmod
+
+    lex = fromstring(":- S\nx => S/S\ny => S\n")
+    parser = ccgchart.CCGChartParser(lex, ccgchart.ApplicationRuleSet, max_time=None)
+    saved = chartmod.MAX_PARSE_DEPTH
+    chartmod.MAX_PARSE_DEPTH = 50
+    try:
+        sent = ["x"] * (chartmod.MAX_PARSE_DEPTH + 10) + ["y"]
+        with pytest.raises(ValueError, match="recursion-depth") as caught:
+            list(parser.parse(sent))
+        assert not isinstance(caught.value, RecursionError)
+    finally:
+        chartmod.MAX_PARSE_DEPTH = saved
+
+
+def test_chart_trees_depth_and_node_budget_caps_do_not_mask_each_other():
+    """Deep-narrow trees hit the depth cap (CWE-674); wide-shallow trees hit the
+    node budget (CWE-770). Each primitive raises on its own axis, so neither
+    guard masks the other and the ValueError is not swallowed.
+    """
+    from nltk import CFG
+    from nltk.parse import chart as chartmod
+    from nltk.parse.chart import ChartParser
+
+    # Deep-narrow: a unary chain past the depth cap, very few nodes.
+    rules = ["S -> A0"]
+    rules += ["A%d -> A%d" % (i, i + 1) for i in range(chartmod.MAX_PARSE_DEPTH + 5)]
+    rules.append("A%d -> 'a'" % (chartmod.MAX_PARSE_DEPTH + 5))
+    with pytest.raises(ValueError, match="recursion-depth"):
+        list(ChartParser(CFG.fromstring("\n".join(rules))).parse(["a"]))
+
+    # Wide-shallow: a highly-ambiguous but shallow grammar hits the node budget.
+    saved = chartmod.MAX_PARSE_TREES
+    chartmod.MAX_PARSE_TREES = 1000
+    try:
+        with pytest.raises(ValueError, match="parse-tree nodes"):
+            list(ChartParser(CFG.fromstring("S -> S S | 'a'")).parse(["a"] * 12))
+    finally:
+        chartmod.MAX_PARSE_TREES = saved
+
+
+def test_benign_chart_trees():
+    from nltk import CFG
+    from nltk.ccg import chart as ccgchart
+    from nltk.ccg.lexicon import fromstring
+    from nltk.parse.chart import ChartParser
+
+    g = CFG.fromstring("S -> NP VP\nNP -> 'I'\nVP -> 'sleep'")
+    trees = list(ChartParser(g).parse(["I", "sleep"]))
+    assert len(trees) == 1 and trees[0].label() == "S"
+
+    lex = fromstring(":- S\nx => S/S\ny => S\n")
+    parser = ccgchart.CCGChartParser(lex, ccgchart.ApplicationRuleSet)
+    assert list(parser.parse(["x", "y"]))
