@@ -79,12 +79,12 @@ class EMClusterer(VectorSpaceClusterer):
         dimensions = len(vectors[0])
         means = self._means
         priors = self._priors
-        if not priors:
+        if priors is None:
             priors = self._priors = (
                 numpy.ones(self._num_clusters, numpy.float64) / self._num_clusters
             )
         covariances = self._covariance_matrices
-        if not covariances:
+        if covariances is None:
             covariances = self._covariance_matrices = [
                 numpy.identity(dimensions, numpy.float64)
                 for i in range(self._num_clusters)
@@ -156,7 +156,6 @@ class EMClusterer(VectorSpaceClusterer):
             inv = numpy.linalg.inv(cvm)
             a = det**-0.5 * (2 * numpy.pi) ** (-m / 2.0)
             dx = x - mean
-            safe_print(dx, inv)
             b = -0.5 * numpy.dot(numpy.dot(dx, inv), dx)
             return a * numpy.exp(b)
         except OverflowError:
