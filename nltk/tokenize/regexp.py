@@ -142,9 +142,17 @@ class RegexpTokenizer(TokenizerI):
         self._check_regexp()
 
         if self._gaps:
-            for left, right in regexp_span_tokenize(text, self._regexp):
+            # Walk the separators here, rather than through
+            # ``regexp_span_tokenize``, which always drops empty spans between
+            # separators; ``tokenize`` keeps them when ``discard_empty`` is False.
+            left = 0
+            for m in self._regexp.finditer(text):
+                right, next_left = m.span()
                 if not (self._discard_empty and left == right):
                     yield left, right
+                left = next_left
+            if not (self._discard_empty and left == len(text)):
+                yield left, len(text)
         else:
             # ``self._regexp`` is a ``redos.TimedPattern``; call its own
             # ``finditer`` so the wall-clock timeout is applied (a bare
