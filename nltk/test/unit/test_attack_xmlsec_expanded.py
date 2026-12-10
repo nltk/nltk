@@ -263,6 +263,21 @@ class TestAmplifiers:
         assert isinstance(outcome, ParseError), outcome
         assert peak < MiB, where(peak)
 
+    def test_non_amplifying_attlist_defaults_are_allowed(self, backend):
+        # Single long default within MAX_EXPANSION * len(doc) must not be refused
+        single = f'<!DOCTYPE d [<!ATTLIST d a CDATA "{"x" * 57}">]><d/>'
+        assert backend.fromstring(single).attrib == {"a": "x" * 57}
+
+        # Only the first <!ATTLIST> declaration per (element, attribute) applies;
+        # #IMPLIED first prevents later defaults from taking effect.
+        repeated = (
+            "<!DOCTYPE d ["
+            "<!ATTLIST d a CDATA #IMPLIED>"
+            + f'<!ATTLIST d a CDATA "{"x" * 200}">' * 8
+            + "]><d/>"
+        )
+        assert backend.fromstring(repeated).attrib == {}
+
 
 # ===========================================================================
 # 2. Teeth: the same payloads balloon under stock ElementTree / defusedxml
