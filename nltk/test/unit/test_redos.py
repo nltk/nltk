@@ -102,6 +102,61 @@ class TestRedosModule:
         tp = redos.compile(r"\d+")
         assert redos.compile(tp) is tp  # idempotent when no new timeout
 
+    def test_precompiled_pattern_keeps_its_flags(self):
+        import re
+
+        import regex
+
+        # ``re.compile(compiled)`` keeps the compiled pattern's flags, so a
+        # pattern rebuilt from ``.pattern`` must keep them too.
+        assert redos.compile(re.compile("dog", re.IGNORECASE)).search("DOG")
+        assert redos.compile(regex.compile("dog", regex.IGNORECASE)).search("DOG")
+        assert redos.search(re.compile("dog", re.IGNORECASE), "DOG")
+        verbose = re.compile(r"\d+  # digits", re.VERBOSE)
+        assert redos.compile(verbose).findall("a1b22") == ["1", "22"]
+        assert redos.compile(re.compile(rb"dog", re.IGNORECASE)).search(b"DOG")
+        # Flags passed by the caller are added to the pattern's own.
+        assert redos.compile(re.compile("^b"), re.MULTILINE).findall("a\nb") == ["b"]
+        # A caller's regex version wins over the one a regex pattern carries.
+        assert redos.compile(regex.compile("a"), regex.VERSION1).search("a")
+
+    def test_stdlib_flags_are_translated(self):
+        import re
+
+        import regex
+
+        # re.ASCII (256) is regex.VERSION1 and re.DEBUG (128) is regex.ASCII.
+        ascii_word = redos.compile(r"\w+", re.ASCII)
+        assert ascii_word.findall("abé x") == ["ab", "x"]
+        assert redos.compile(re.compile(r"\w+", re.ASCII)).findall("abé") == ["ab"]
+        assert redos.reharden(re.compile(r"\w+", re.ASCII)).findall("abé") == ["ab"]
+        ascii_rx = redos.compile(re.compile("a", re.ASCII))
+        assert ascii_rx.flags & regex.ASCII and not ascii_rx.flags & regex.VERSION1
+        assert redos.compile(re.compile("a", re.DEBUG)).search("a")
+        # The module-level helpers cache by flags: re.ASCII and regex.VERSION1
+        # (both 256) must not share an entry, in either order.
+        assert redos.findall(r"\w+", "abé", regex.VERSION1) == ["abé"]
+        assert redos.findall(r"\w+", "abé", re.ASCII) == ["ab"]
+        assert redos.findall(r"\w+ ", "é ", re.ASCII) == []
+        assert redos.findall(r"\w+ ", "é ", re.DEBUG) == ["é "]
+
+    def test_sinks_keep_precompiled_and_stdlib_flags(self):
+        import re
+
+        from nltk.stem import RegexpStemmer
+        from nltk.tag import RegexpTagger
+        from nltk.tokenize import RegexpTokenizer
+
+        tagger = RegexpTagger(
+            [(re.compile(r"the$", re.IGNORECASE), "AT"), (r".*", "NN")]
+        )
+        assert tagger.tag(["The", "dog"]) == [("The", "AT"), ("dog", "NN")]
+        assert RegexpTokenizer(r"\w+", flags=re.ASCII).tokenize("abé x") == [
+            "ab",
+            "x",
+        ]
+        assert RegexpStemmer(re.compile(r"\w$", re.ASCII)).stem("abé") == "abé"
+
     @pytest.mark.parametrize("pattern", DEFUSED_FAMILY)
     def test_engine_defuses_nested_quantifier(self, pattern, fast_timeout):
         # These must be linearised by the engine and finish well under the

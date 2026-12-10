@@ -47,9 +47,12 @@ class RegexpStemmer(StemmerI):
         # redos.compile: a raw stdlib pattern has no wall-clock bound, and the
         # old ``hasattr(...,'pattern')`` guard let it through unhardened. This
         # mirrors RegexpTokenizer/RegexpTagger. See ``nltk/redos.py``.
-        flags = getattr(regexp, "flags", 0)
-        pattern = getattr(regexp, "pattern", regexp)
-        self._regexp = redos.compile(pattern, flags)
+        # redos.compile keeps (and translates) a compiled pattern's own flags;
+        # a TimedPattern is rebuilt so that a disabled cap does not survive.
+        if isinstance(regexp, redos.TimedPattern):
+            self._regexp = redos.reharden(regexp)
+        else:
+            self._regexp = redos.compile(regexp)
         self._min = min
 
     def stem(self, word):
