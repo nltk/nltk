@@ -280,15 +280,46 @@ class TimedPattern:
         return f"TimedPattern({self._rx.pattern!r}, timeout={self._timeout!r})"
 
 
+# Flags whose values are the same in ``re`` and ``regex``. The others clash:
+# ``re.ASCII`` (256) is ``regex.VERSION1`` and ``re.DEBUG`` (128) is
+# ``regex.ASCII``, so a stdlib flag value must be translated, not passed on.
+_SHARED_FLAGS = int(_re.I | _re.L | _re.M | _re.S | _re.U | _re.X)
+
+
+def _from_re_flags(value):
+    """Translate stdlib ``re`` flags to ``regex`` flags (``re.DEBUG`` is dropped)."""
+    value = int(value)
+    return (value & _SHARED_FLAGS) | (int(regex.ASCII) if value & _re.ASCII else 0)
+
+
+def _engine_flags(flags):
+    """The ``regex`` flags for a caller's ``flags`` argument: a stdlib
+    ``re.RegexFlag`` is translated, anything else is taken as ``regex`` flags."""
+    if isinstance(flags, _re.RegexFlag):
+        return _from_re_flags(flags)
+    return flags
+
+
+def _own_flags(pattern):
+    """The ``regex`` flags a compiled ``re``/``regex`` pattern carries, or 0."""
+    if isinstance(pattern, _re.Pattern):
+        return _from_re_flags(pattern.flags)
+    if isinstance(pattern, regex.Pattern):
+        return int(pattern.flags)
+    return 0
+
+
 def compile(pattern, flags=0, timeout=_UNSET):
     r"""Compile ``pattern`` with the :mod:`regex` engine and wrap it so every
     match runs under a wall-clock timeout.
 
     :param pattern: a regular-expression string, or an already-compiled
         ``re``/``regex`` pattern (its ``.pattern`` is re-compiled with
-        ``regex``), or an existing :class:`TimedPattern` (returned as-is with
-        the requested timeout).
-    :param flags: regex flags (stdlib ``re`` flag constants are accepted).
+        ``regex``, keeping the pattern's own flags), or an existing
+        :class:`TimedPattern` (returned as-is with the requested timeout).
+    :param flags: regex flags. Stdlib ``re`` flag constants are accepted and
+        translated (``re.ASCII`` is 256, which ``regex`` reads as
+        ``VERSION1``); a plain ``int`` is taken as ``regex`` flags.
     :param timeout: default wall-clock limit for matches on the returned
         pattern; ``None`` disables it. Omit to use :data:`DEFAULT_TIMEOUT` at
         match time (so a later change to that module attribute still applies).
@@ -300,6 +331,17 @@ def compile(pattern, flags=0, timeout=_UNSET):
         return TimedPattern(pattern._rx, timeout)
     # Accept a pre-compiled ``re``/``regex`` pattern by re-compiling its source.
     src = getattr(pattern, "pattern", pattern)
+    flags = _engine_flags(flags)
+    own = _own_flags(pattern)
+    if own:
+        # A compiled pattern's own flags (IGNORECASE, VERBOSE, ...) are part of
+        # its meaning: ``re.compile(compiled)`` keeps them. Where the caller
+        # picks a character set or a regex version, the caller's choice wins.
+        if flags & (regex.ASCII | regex.LOCALE | regex.UNICODE):
+            own &= ~(regex.ASCII | regex.LOCALE | regex.UNICODE)
+        if flags & (regex.VERSION0 | regex.VERSION1):
+            own &= ~(regex.VERSION0 | regex.VERSION1)
+        flags |= own
     check_pattern(src)
     try:
         compiled = regex.compile(src, flags)
@@ -331,7 +373,9 @@ def _coerce(pattern, flags):
     if isinstance(pattern, TimedPattern):
         return pattern
     if isinstance(pattern, str) and len(pattern) <= _MAX_CACHE_PATTERN_LEN:
-        return _cached_compile(pattern, flags)
+        # Translate first: re.ASCII and regex.VERSION1 are both 256, so the
+        # untranslated values would share a cache entry.
+        return _cached_compile(pattern, _engine_flags(flags))
     return compile(pattern, flags)
 
 
@@ -588,5 +632,10 @@ def reharden(pattern, flags=None):
     pattern silently matched nothing (extract_rels lost every relation the
     documented ROLES pattern finds)."""
     if flags is None:
-        flags = getattr(pattern, "flags", 0)
+        if isinstance(pattern, TimedPattern):
+            flags = int(pattern._rx.flags)
+        elif isinstance(pattern, (_re.Pattern, regex.Pattern)):
+            flags = _own_flags(pattern)
+        else:
+            flags = getattr(pattern, "flags", 0)
     return compile(source_of(pattern), flags)
