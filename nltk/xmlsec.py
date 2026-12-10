@@ -162,7 +162,8 @@ _ATTRIBUTE_COST = 8
 # A namespace URI this long, over many distinct short names, can outrun
 # MAX_EXPANSION; a shorter one cannot (real URIs are under 64 bytes).
 _LONG_NAMESPACE = 64
-_STEP = 64 * 1024
+_STEP = 2048
+_ARMED_STEP = 512
 
 
 class StructureForbidden(ValueError):
@@ -195,10 +196,7 @@ def _screen(data, *, max_elements=None, max_attributes=None, max_token_bytes=Non
     long namespace URI, or an input big enough to reach the count ceilings on
     its own) an element handler is armed that counts elements and attributes
     (DTD defaults included) and charges expanded names and attribute values
-    against the bytes fed so far. A default declaration whose per-element
-    cost alone exceeds 4 * MAX_EXPANSION (four input bytes per element,
-    the smallest an element can be) is refused at the declaration itself,
-    before any element is parsed.``data`` is fed in its own type (``str`` or
+    against the bytes fed so far.  ``data`` is fed in its own type (``str`` or
     ``bytes``) so the scan and the real parse decode identically.  A malformed
     document raises ``ExpatError`` here; that is left for the real parse to
     report so the error matches a direct parse, and it is not exploitable
@@ -212,7 +210,7 @@ def _screen(data, *, max_elements=None, max_attributes=None, max_token_bytes=Non
     elements = attributes = cost = fed = 0
     names = set()
     armed = False
-    _default_cost = {}  # accumulated default-attribute cost per element type
+    declared_attrs = {}
 
     def _start(name, attrs):
         nonlocal elements, attributes, cost
@@ -252,20 +250,12 @@ def _screen(data, *, max_elements=None, max_attributes=None, max_token_bytes=Non
             parser.StartElementHandler = _start
 
     def _attlist(elname, attname, atype, default, required):
+        seen = declared_attrs.setdefault(elname, set())
+        if attname in seen:
+            return
+        seen.add(attname)
         if default is not None:
             _arm()
-            # Defaults multiply by every element. The declaration alone shows
-            # the threat: an element costs at least four input bytes, so at
-            # most 4 * MAX_EXPANSION bytes of declared cost per element type
-            # can fit under the ratio ceiling. Past that, refuse here — before
-            # any element is parsed, so pyexpat has materialised nothing.
-            total = _default_cost.get(elname, 0) + _ATTRIBUTE_COST + len(default)
-            _default_cost[elname] = total
-            if total > 4 * MAX_EXPANSION:
-                _refuse(
-                    "the DTD defaults it declares for one element",
-                    f"{4 * MAX_EXPANSION} bytes per element",
-                )
 
     def _namespace(prefix, uri):
         if uri is not None and len(uri) > _LONG_NAMESPACE:
@@ -298,7 +288,8 @@ def _screen(data, *, max_elements=None, max_attributes=None, max_token_bytes=Non
             # there: an expat without reparse deferral (before 2.6) otherwise
             # completes a slightly longer token inside the next chunk unseen.
             room = max_token_bytes + 1 - (fed - mark)
-            chunk = data[offset : offset + max(1, min(_STEP, room))]
+            step = _ARMED_STEP if armed else _STEP
+            chunk = data[offset : offset + max(1, min(step, room))]
             offset += len(chunk)
             if text:
                 encoded = chunk.encode("utf-8")
