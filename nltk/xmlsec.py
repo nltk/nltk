@@ -90,15 +90,12 @@ a fifth to a third of the tree build on the largest real corpora.
 """
 
 import io
-import os
-import sys
 from xml.etree import ElementTree
 from xml.parsers import expat
 
 from nltk import redos
 from nltk.pathsec import open as pathsec_open
 from nltk.pathsec import validate_path
-from nltk.termsec import safe_print
 
 __all__ = [
     "HAVE_DEFUSEDXML",
@@ -184,9 +181,6 @@ def _refuse(what, limit):
     )
 
 
-# nltk/xmlsec.py — full replacement for _screen
-
-
 def _screen(data, *, max_elements=None, max_attributes=None, max_token_bytes=None):
     """Refuse (raise) if ``data`` declares an entity or would exceed a ceiling.
 
@@ -201,11 +195,11 @@ def _screen(data, *, max_elements=None, max_attributes=None, max_token_bytes=Non
     long namespace URI, or an input big enough to reach the count ceilings on
     its own) an element handler is armed that counts elements and attributes
     (DTD defaults included) and charges expanded names and attribute values
-    against the bytes expat has consumed so far.  ``data`` is fed in its own
-    type (``str`` or ``bytes``) so the scan and the real parse decode
-    identically.  A malformed document raises ``ExpatError`` here; that is
-    left for the real parse to report so the error matches a direct parse,
-    and it is not exploitable because nothing past the error is ever built.
+    against the bytes fed so far.  ``data`` is fed in its own type (``str`` or
+    ``bytes``) so the scan and the real parse decode identically.  A malformed
+    document raises ``ExpatError`` here; that is left for the real parse to
+    report so the error matches a direct parse, and it is not exploitable
+    because nothing past the error is ever built.
     """
     max_elements = MAX_ELEMENTS if max_elements is None else max_elements
     max_attributes = MAX_ATTRIBUTES if max_attributes is None else max_attributes
@@ -215,33 +209,10 @@ def _screen(data, *, max_elements=None, max_attributes=None, max_token_bytes=Non
     elements = attributes = cost = fed = 0
     names = set()
     armed = False
-    # TEMP: diagnostic, remove once the CI numbers are understood.
-    # Only collected and emitted when NLTK_XMLSEC_DIAG is set, so ordinary
-    # runs pay nothing beyond a dict literal.
-    _diag_on = bool(os.environ.get("NLTK_XMLSEC_DIAG"))
-    _diag = (
-        {
-            "expat": (expat.version_info, expat.VERSION_INFO),
-            "len": len(data),
-            "attlist": 0,
-            "doctype": 0,
-            "armed": False,
-            "start": 0,
-            "first_cbi": None,
-            "first_fed": None,
-            "refused_at": None,
-            "refused_cbi": None,
-            "refused_cost": None,
-            "reason": None,
-        }
-        if _diag_on
-        else None
-    )
+    _default_cost = {}  # accumulated default-attribute cost per element type
 
     def _start(name, attrs):
         nonlocal elements, attributes, cost
-        if _diag_on:
-            _diag["start"] += 1
         elements += 1
         if name not in names:
             names.add(name)
@@ -254,37 +225,18 @@ def _screen(data, *, max_elements=None, max_attributes=None, max_token_bytes=Non
                     names.add(aname)
                     cost += len(aname)
                 cost += _ATTRIBUTE_COST + len(attrs[i + 1])
-        # NEW: charge against bytes expat has consumed, not bytes handed to
-        # Parse.  A single-chunk input otherwise grants the whole-document
-        # budget from element 1; the floor keeps a first element with one
-        # attribute from being refused on a transient cbi of 0.
-        parsed_bytes = parser.CurrentByteIndex
-        bytes_seen = max(_ATTRIBUTE_COST, parsed_bytes if parsed_bytes >= 0 else fed)
-        if _diag_on and _diag["first_cbi"] is None:
-            _diag["first_cbi"] = parsed_bytes
-            _diag["first_fed"] = fed
         if (
             elements > max_elements
             or attributes > max_attributes
-            or cost > MAX_EXPANSION * bytes_seen
+            or cost > MAX_EXPANSION * fed
         ):
-            if _diag_on:
-                _diag["refused_at"] = elements
-                _diag["refused_cbi"] = parsed_bytes
-                _diag["refused_cost"] = cost
             if elements > max_elements:
-                if _diag_on:
-                    _diag["reason"] = "elements"
                 _refuse("its element count", f"{max_elements} elements")
             if attributes > max_attributes:
-                if _diag_on:
-                    _diag["reason"] = "attributes"
                 _refuse(
                     "its attribute count, DTD defaults included",
                     f"{max_attributes} attributes",
                 )
-            if _diag_on:
-                _diag["reason"] = "cost"
             _refuse(
                 "the attributes and expanded names its tree would hold",
                 f"{MAX_EXPANSION} bytes per input byte",
@@ -294,43 +246,37 @@ def _screen(data, *, max_elements=None, max_attributes=None, max_token_bytes=Non
         nonlocal armed
         if not armed:
             armed = True
-            if _diag_on:
-                _diag["armed"] = True
             parser.StartElementHandler = _start
 
     def _attlist(elname, attname, atype, default, required):
-        if _diag_on:
-            _diag["attlist"] += 1
         if default is not None:
             _arm()
-
-    # NEW: a second arming trigger that fires on <!DOCTYPE [ ... ]> itself,
-    # independent of how expat decodes the internal subset.  A no-op for the
-    # corpora shape that matters (external DTD, internal=False).
-    def _doctype(name, sysid, pubid, internal):
-        if _diag_on:
-            _diag["doctype"] += 1
-        if internal:
-            _arm()
+            # Defaults multiply by every element. The declaration alone shows
+            # the threat: an element costs at least four input bytes, so at
+            # most 4 * MAX_EXPANSION bytes of declared cost per element type
+            # can fit under the ratio ceiling. Past that, refuse here — before
+            # any element is parsed, so pyexpat has materialised nothing.
+            total = _default_cost.get(elname, 0) + _ATTRIBUTE_COST + len(default)
+            _default_cost[elname] = total
+            if total > 4 * MAX_EXPANSION:
+                _refuse(
+                    "the DTD defaults it declares for one element",
+                    f"{4 * MAX_EXPANSION} bytes per element",
+                )
 
     def _namespace(prefix, uri):
         if uri is not None and len(uri) > _LONG_NAMESPACE:
             _arm()
 
     def _forbid_declaration(name, is_parameter, value, base, sysid, pubid, notation):
-        if _diag_on:
-            _diag["reason"] = f"entity_declaration:{name}"
         raise EntitiesForbidden(name, value, base, sysid, pubid, notation)
 
     def _forbid_external(context, base, sysid, pubid):
-        if _diag_on:
-            _diag["reason"] = f"external_ref:{context}"
         if ExternalReferenceForbidden is not None:
             raise ExternalReferenceForbidden(context, base, sysid, pubid)
         raise EntitiesForbidden("external")
 
     parser.AttlistDeclHandler = _attlist
-    parser.StartDoctypeDeclHandler = _doctype  # NEW
     parser.StartNamespaceDeclHandler = _namespace
     parser.EntityDeclHandler = _forbid_declaration
     parser.ExternalEntityRefHandler = _forbid_external
@@ -343,59 +289,45 @@ def _screen(data, *, max_elements=None, max_attributes=None, max_token_bytes=Non
     mark = 0
     offset, end = 0, len(data)
     try:
-        try:
-            while offset < end:
-                # Feed no further than the point where the markup token expat still
-                # holds would pass the ceiling, so the check below fires exactly
-                # there: an expat without reparse deferral (before 2.6) otherwise
-                # completes a slightly longer token inside the next chunk unseen.
-                room = max_token_bytes + 1 - (fed - mark)
-                chunk = data[offset : offset + max(1, min(_STEP, room))]
-                offset += len(chunk)
-                if text:
-                    encoded = chunk.encode("utf-8")
-                    if len(encoded) > room:
-                        # The slice counted characters and the ceiling counts bytes:
-                        # keep the longest prefix within room, at least one whole
-                        # character, so a multibyte token is cut where an ASCII one is.
-                        cut = room
-                        while cut > 0 and (encoded[cut] & 0xC0) == 0x80:
-                            cut -= 1
-                        kept = encoded[:cut].decode("utf-8") if cut else chunk[0]
-                        offset -= len(chunk) - len(kept)
-                        chunk, encoded = kept, kept.encode("utf-8")
-                    fed += len(encoded)
-                    parser.Parse(chunk, False)
-                else:
-                    chunk = bytes(chunk)
-                    fed += len(chunk)
-                    parser.Parse(chunk, False)
-                # Between calls expat reports where the unfinished markup token
-                # it still holds begins, or -1 while it defers re-parsing that
-                # same token; either way the last start seen bounds its length.
-                consumed = parser.CurrentByteIndex
-                if consumed >= 0:
-                    mark = consumed
-                if fed - mark > max_token_bytes:
-                    if _diag_on:
-                        _diag["reason"] = "token"
-                    _refuse("a single markup token", f"{max_token_bytes} bytes")
-            parser.Parse("" if text else b"", True)
-        except expat.ExpatError as e:
-            # Not well-formed: defer to the real parse, which raises its own
-            # ParseError on the same input and builds nothing past that point.
-            if _diag_on:
-                _diag["reason"] = f"ExpatError:{e}"
-    finally:
-        # TEMP: diagnostic, remove once the CI numbers are understood.
-        if _diag_on and (
-            _diag["attlist"]
-            or _diag["doctype"]
-            or _diag["armed"]
-            or _diag["start"]
-            or _diag["reason"] is not None
-        ):
-            safe_print(f"NLTK_XMLSEC_DIAG {_diag}", file=sys.stderr, flush=True)
+        while offset < end:
+            # Feed no further than the point where the markup token expat still
+            # holds would pass the ceiling, so the check below fires exactly
+            # there: an expat without reparse deferral (before 2.6) otherwise
+            # completes a slightly longer token inside the next chunk unseen.
+            room = max_token_bytes + 1 - (fed - mark)
+            chunk = data[offset : offset + max(1, min(_STEP, room))]
+            offset += len(chunk)
+            if text:
+                encoded = chunk.encode("utf-8")
+                if len(encoded) > room:
+                    # The slice counted characters and the ceiling counts bytes:
+                    # keep the longest prefix within room, at least one whole
+                    # character, so a multibyte token is cut where an ASCII one is.
+                    cut = room
+                    while cut > 0 and (encoded[cut] & 0xC0) == 0x80:
+                        cut -= 1
+                    kept = encoded[:cut].decode("utf-8") if cut else chunk[0]
+                    offset -= len(chunk) - len(kept)
+                    chunk, encoded = kept, kept.encode("utf-8")
+                fed += len(encoded)
+                parser.Parse(chunk, False)
+            else:
+                chunk = bytes(chunk)
+                fed += len(chunk)
+                parser.Parse(chunk, False)
+            # Between calls expat reports where the unfinished markup token
+            # it still holds begins, or -1 while it defers re-parsing that
+            # same token; either way the last start seen bounds its length.
+            consumed = parser.CurrentByteIndex
+            if consumed >= 0:
+                mark = consumed
+            if fed - mark > max_token_bytes:
+                _refuse("a single markup token", f"{max_token_bytes} bytes")
+        parser.Parse("" if text else b"", True)
+    except expat.ExpatError:
+        # Not well-formed: defer to the real parse, which raises its own
+        # ParseError on the same input and builds nothing past that point.
+        pass
 
 
 #: Screen a document without building its tree: entities refused, the element,
