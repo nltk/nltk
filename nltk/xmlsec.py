@@ -195,7 +195,10 @@ def _screen(data, *, max_elements=None, max_attributes=None, max_token_bytes=Non
     long namespace URI, or an input big enough to reach the count ceilings on
     its own) an element handler is armed that counts elements and attributes
     (DTD defaults included) and charges expanded names and attribute values
-    against the bytes fed so far.  ``data`` is fed in its own type (``str`` or
+    against the bytes fed so far. A default declaration whose per-element
+    cost alone exceeds 4 * MAX_EXPANSION (four input bytes per element,
+    the smallest an element can be) is refused at the declaration itself,
+    before any element is parsed.``data`` is fed in its own type (``str`` or
     ``bytes``) so the scan and the real parse decode identically.  A malformed
     document raises ``ExpatError`` here; that is left for the real parse to
     report so the error matches a direct parse, and it is not exploitable
