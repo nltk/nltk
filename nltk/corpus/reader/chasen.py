@@ -13,6 +13,13 @@ from nltk.termsec import safe_print
 
 
 class ChasenCorpusReader(CorpusReader):
+    """Read ChaSen tokens, optionally returning only the part-of-speech column.
+
+    By default the tag contains all tab-separated morphological fields.
+    Pass ``pos_only=True`` to a tagged method to omit the reading, lemma
+    and inflection fields. Sentence splitters still receive the full tag.
+    """
+
     def __init__(self, root, fileids, encoding="utf8", sent_splitter=None):
         self._sent_splitter = sent_splitter
         CorpusReader.__init__(self, root, fileids, encoding)
@@ -25,10 +32,12 @@ class ChasenCorpusReader(CorpusReader):
             ]
         )
 
-    def tagged_words(self, fileids=None):
+    def tagged_words(self, fileids=None, *, pos_only=False):
         return concat(
             [
-                ChasenCorpusView(fileid, enc, True, False, False, self._sent_splitter)
+                ChasenCorpusView(
+                    fileid, enc, True, False, False, self._sent_splitter, pos_only
+                )
                 for (fileid, enc) in self.abspaths(fileids, True)
             ]
         )
@@ -41,10 +50,12 @@ class ChasenCorpusReader(CorpusReader):
             ]
         )
 
-    def tagged_sents(self, fileids=None):
+    def tagged_sents(self, fileids=None, *, pos_only=False):
         return concat(
             [
-                ChasenCorpusView(fileid, enc, True, True, False, self._sent_splitter)
+                ChasenCorpusView(
+                    fileid, enc, True, True, False, self._sent_splitter, pos_only
+                )
                 for (fileid, enc) in self.abspaths(fileids, True)
             ]
         )
@@ -57,10 +68,12 @@ class ChasenCorpusReader(CorpusReader):
             ]
         )
 
-    def tagged_paras(self, fileids=None):
+    def tagged_paras(self, fileids=None, *, pos_only=False):
         return concat(
             [
-                ChasenCorpusView(fileid, enc, True, True, True, self._sent_splitter)
+                ChasenCorpusView(
+                    fileid, enc, True, True, True, self._sent_splitter, pos_only
+                )
                 for (fileid, enc) in self.abspaths(fileids, True)
             ]
         )
@@ -80,8 +93,10 @@ class ChasenCorpusView(StreamBackedCorpusView):
         group_by_sent,
         group_by_para,
         sent_splitter=None,
+        pos_only=False,
     ):
         self._tagged = tagged
+        self._pos_only = pos_only
         self._group_by_sent = group_by_sent
         self._group_by_para = group_by_para
         self._sent_splitter = sent_splitter
@@ -99,7 +114,10 @@ class ChasenCorpusView(StreamBackedCorpusView):
                 _cells = line.split("\t")
                 w = (_cells[0], "\t".join(_cells[1:]))
                 if not _eos:
-                    sent.append(w)
+                    if self._pos_only:
+                        sent.append((_cells[0], _cells[3]))
+                    else:
+                        sent.append(w)
 
                 if _eos or (self._sent_splitter and self._sent_splitter(w)):
                     if not self._tagged:
@@ -136,8 +154,8 @@ def demo():
 
     safe_print(
         "\nEOS\n".join(
-            "\n".join("{}/{}".format(w[0], w[1].split("\t")[2]) for w in sent)
-            for sent in jeita.tagged_sents()[2170:2173]
+            "\n".join(f"{word}/{pos}" for word, pos in sent)
+            for sent in jeita.tagged_sents(pos_only=True)[2170:2173]
         )
     )
 
