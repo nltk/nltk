@@ -2,6 +2,7 @@ import unittest
 
 from nltk.metrics import masi_distance
 from nltk.metrics.agreement import AnnotationTask
+from nltk.metrics.distance import interval_distance
 
 
 class TestDisagreement(unittest.TestCase):
@@ -173,6 +174,21 @@ class TestDisagreement(unittest.TestCase):
         ]
         annotation_task = AnnotationTask(data)
         self.assertAlmostEqual(annotation_task.alpha(), 0.743421052632)
+
+
+class TestWeightedKappa(unittest.TestCase):
+    """weighted_kappa must not depend on the scale given by max_distance."""
+
+    def test_max_distance_does_not_change_kappa(self):
+        a = [1, 2, 3, 4, 2, 3, 1, 4, 2, 3]
+        b = [1, 2, 4, 4, 3, 3, 2, 4, 2, 2]
+        data = [("A", i, x) for i, x in enumerate(a)] + [
+            ("B", i, x) for i, x in enumerate(b)
+        ]
+        task = AnnotationTask(data, distance=interval_distance)
+        # Quadratic weighted kappa (sklearn cohen_kappa_score, weights="quadratic")
+        self.assertAlmostEqual(task.weighted_kappa(), 0.8095238095238095)
+        self.assertAlmostEqual(task.weighted_kappa(max_distance=9), 0.8095238095238095)
 
 
 class TestMissingValues(unittest.TestCase):
