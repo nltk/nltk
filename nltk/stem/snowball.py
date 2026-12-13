@@ -3515,8 +3515,10 @@ class ItalianStemmer(_StandardStemmer):
                         rv = rv[:-5]
 
                     elif suffix in ("enza", "enze"):
-                        word = suffix_replace(word, suffix, "te")
-                        rv = suffix_replace(rv, suffix, "te")
+                        word = suffix_replace(word, suffix, "ente")
+                        rv = suffix_replace(rv, suffix, "ente")
+                        # word = suffix_replace(word, suffix, "te")
+                        # rv = suffix_replace(rv, suffix, "te")
 
                     elif suffix == "it\xe0":
                         word = word[:-3]
