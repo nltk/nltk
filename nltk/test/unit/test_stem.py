@@ -65,6 +65,33 @@ class SnowballTest(unittest.TestCase):
         assert stemmer.stem("constitucion") == "constitu"
         assert stemmer.stem("resolucion") == "resolu"
 
+    def test_romanian_regions(self):
+        """
+        R1, R2 and RV must be checked at the position where the suffix starts,
+        not by looking for the suffix anywhere in the region. Expected values
+        come from the Snowball reference implementation.
+        """
+        stemmer = SnowballStemmer("romanian")
+
+        # Step 1 turns "-ativitate" into "-at"; step 2 must then not remove
+        # "at", which starts before R2.
+        assert stemmer.stem("combativitate") == "combat"
+        assert stemmer.stem("relativitate") == "relat"
+        assert stemmer.stem("negativitate") == "negat"
+        assert stemmer.stem("primitivitate") == "primit"
+
+        # Step 3 must look at the suffix at the end of the word, not at its
+        # first occurrence in RV: RV is "erere" for "literere" and "iația"
+        # for "deviația" (comma-below ț, U+021B).
+        assert stemmer.stem("literere") == "liter"
+        assert stemmer.stem("deviația") == "deviaț"
+        assert stemmer.stem("variația") == "variaț"
+
+        # Words that were already stemmed correctly stay the same.
+        assert stemmer.stem("activitate") == "activ"
+        assert stemmer.stem("creativitate") == "creativ"
+        assert stemmer.stem("deviaţia") == "deviaţ"
+
     def test_short_strings_bug(self):
         stemmer = SnowballStemmer("english")
         assert stemmer.stem("y's") == "y"

@@ -4319,20 +4319,24 @@ class RomanianStemmer(_StandardStemmer):
                     chars[i] = "I"
         word = "".join(chars)
 
+        # As in the Snowball reference, R1, R2 and RV are fixed positions in
+        # the word: a suffix is "in R2" when it starts at or after p2. The
+        # positions stay valid when later steps shorten or rewrite the end of
+        # the word. Checking "suffix in r2" on a region string instead matches
+        # the suffix anywhere in the region, and the string goes stale after a
+        # replacement (e.g. "combativitate" was stemmed to "comb").
         r1, r2 = self._r1r2_standard(word, self.__vowels)
         rv = self._rv_standard(word, self.__vowels)
+        p1 = len(word) - len(r1)
+        p2 = len(word) - len(r2)
+        pv = len(word) - len(rv)
 
         # STEP 0: Removal of plurals and other simplifications
         for suffix in self.__step0_suffixes:
             if word.endswith(suffix):
-                if suffix in r1:
+                if len(word) - len(suffix) >= p1:
                     if suffix in ("ul", "ului"):
                         word = word[: -len(suffix)]
-
-                        if suffix in rv:
-                            rv = rv[: -len(suffix)]
-                        else:
-                            rv = ""
 
                     elif (
                         suffix == "aua"
@@ -4344,18 +4348,8 @@ class RomanianStemmer(_StandardStemmer):
                     elif suffix in ("ea", "ele", "elor"):
                         word = suffix_replace(word, suffix, "e")
 
-                        if suffix in rv:
-                            rv = suffix_replace(rv, suffix, "e")
-                        else:
-                            rv = ""
-
                     elif suffix in ("ii", "iua", "iei", "iile", "iilor", "ilor"):
                         word = suffix_replace(word, suffix, "i")
-
-                        if suffix in rv:
-                            rv = suffix_replace(rv, suffix, "i")
-                        else:
-                            rv = ""
 
                     elif suffix in ("a\u0163ie", "a\u0163ia"):
                         word = word[:-1]
@@ -4367,7 +4361,7 @@ class RomanianStemmer(_StandardStemmer):
 
             for suffix in self.__step1_suffixes:
                 if word.endswith(suffix):
-                    if suffix in r1:
+                    if len(word) - len(suffix) >= p1:
                         step1_success = True
                         replacement_done = True
 
@@ -4426,9 +4420,6 @@ class RomanianStemmer(_StandardStemmer):
                         ):
                             word = suffix_replace(word, suffix, "at")
 
-                            if suffix in r2:
-                                r2 = suffix_replace(r2, suffix, "at")
-
                         elif suffix in (
                             "itiv",
                             "itiva",
@@ -4441,9 +4432,6 @@ class RomanianStemmer(_StandardStemmer):
                             "itori",
                         ):
                             word = suffix_replace(word, suffix, "it")
-
-                            if suffix in r2:
-                                r2 = suffix_replace(r2, suffix, "it")
                     else:
                         step1_success = False
                     break
@@ -4454,7 +4442,7 @@ class RomanianStemmer(_StandardStemmer):
         # STEP 2: Removal of standard suffixes
         for suffix in self.__step2_suffixes:
             if word.endswith(suffix):
-                if suffix in r2:
+                if len(word) - len(suffix) >= p2:
                     step2_success = True
 
                     if suffix in ("iune", "iuni"):
@@ -4481,7 +4469,7 @@ class RomanianStemmer(_StandardStemmer):
         if not step1_success and not step2_success:
             for suffix in self.__step3_suffixes:
                 if word.endswith(suffix):
-                    if suffix in rv:
+                    if len(word) - len(suffix) >= pv:
                         if suffix in (
                             "seser\u0103\u0163i",
                             "seser\u0103m",
@@ -4505,11 +4493,13 @@ class RomanianStemmer(_StandardStemmer):
                             "se",
                         ):
                             word = word[: -len(suffix)]
-                            rv = rv[: -len(suffix)]
                         else:
+                            # Look at the suffix at the end of the word, not
+                            # its first occurrence in RV (e.g. "literere",
+                            # where RV is "erere").
                             if (
-                                not rv.startswith(suffix)
-                                and rv[rv.index(suffix) - 1] not in "aeio\u0103\xe2\xee"
+                                len(word) - len(suffix) > pv
+                                and word[-len(suffix) - 1] not in "aeio\u0103\xe2\xee"
                             ):
                                 word = word[: -len(suffix)]
                         break
@@ -4517,7 +4507,7 @@ class RomanianStemmer(_StandardStemmer):
         # STEP 4: Removal of final vowel
         for suffix in ("ie", "a", "e", "i", "\u0103"):
             if word.endswith(suffix):
-                if suffix in rv:
+                if len(word) - len(suffix) >= pv:
                     word = word[: -len(suffix)]
                 break
 
