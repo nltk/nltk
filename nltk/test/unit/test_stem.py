@@ -65,6 +65,29 @@ class SnowballTest(unittest.TestCase):
         assert stemmer.stem("constitucion") == "constitu"
         assert stemmer.stem("resolucion") == "resolu"
 
+    def test_italian_enza_enze(self):
+        """
+        In step 1 of the Snowball Italian stemmer, the suffixes "enza" and
+        "enze" are replaced with "ente" when they are in R2 (see #4035).
+        Expected values come from the Snowball reference implementation.
+        """
+        stemmer = SnowballStemmer("italian")
+
+        # Suffix in R2: "enza"/"enze" becomes "ente", then the final "e"
+        # is removed as a vowel in step 3a.
+        assert stemmer.stem("accoglienza") == "accoglient"
+        assert stemmer.stem("accoglienze") == "accoglient"
+        assert stemmer.stem("aderenze") == "aderent"
+        assert stemmer.stem("adiacenze") == "adiacent"
+        assert stemmer.stem("differenza") == "different"
+        assert stemmer.stem("conoscenza") == "conoscent"
+
+        # Suffix not in R2: the step 1 rule must not apply, so only the
+        # final vowel is removed.
+        assert stemmer.stem("senza") == "senz"
+        assert stemmer.stem("scienza") == "scienz"
+        assert stemmer.stem("partenza") == "partenz"
+
     def test_short_strings_bug(self):
         stemmer = SnowballStemmer("english")
         assert stemmer.stem("y's") == "y"
