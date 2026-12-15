@@ -12,6 +12,7 @@ import pytest
 from nltk.test.unit import timing
 from nltk.tokenize import (
     LegalitySyllableTokenizer,
+    SExprTokenizer,
     StanfordSegmenter,
     SyllableTokenizer,
     TreebankWordTokenizer,
@@ -1076,6 +1077,39 @@ class TestTokenize:
             (9, 10),
             (10, 11),
         ]
+
+
+class TestSExprTokenizer:
+    @pytest.mark.parametrize(
+        "text, expected",
+        [
+            ("a b c", ["a", "b", "c"]),
+            ("  a   b  ", ["a", "b"]),
+            ("(a b) c d", ["(a b)", "c", "d"]),
+            ("a (b) c d", ["a", "(b)", "c", "d"]),
+            ("(a (b c)) d e (f)", ["(a (b c))", "d", "e", "(f)"]),
+            ("(a b)  \n", ["(a b)"]),
+            ("", []),
+        ],
+    )
+    def test_trailing_text_is_split_on_whitespace(self, text, expected):
+        assert SExprTokenizer().tokenize(text) == expected
+        assert SExprTokenizer(strict=False).tokenize(text) == expected
+
+    def test_custom_parens(self):
+        tokenizer = SExprTokenizer(parens="[]")
+        assert tokenizer.tokenize("[a [b]] c d") == ["[a [b]]", "c", "d"]
+
+    def test_non_strict_keeps_unmatched_parens(self):
+        tokenizer = SExprTokenizer(strict=False)
+        assert tokenizer.tokenize("c) d) e (f (g") == ["c", ")", "d", ")", "e", "(f (g"]
+        assert tokenizer.tokenize("a b (c d") == ["a", "b", "(c d"]
+
+    def test_strict_rejects_unmatched_parens(self):
+        with pytest.raises(ValueError, match="Un-matched open paren at char 4"):
+            SExprTokenizer().tokenize("a b (c d")
+        with pytest.raises(ValueError, match="Un-matched close paren at char 1"):
+            SExprTokenizer().tokenize("a) b")
 
 
 class TestStanfordSegmenterClasspathValidation:

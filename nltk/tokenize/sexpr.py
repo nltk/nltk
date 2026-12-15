@@ -95,6 +95,11 @@ class SExprTokenizer(TokenizerI):
             >>> SExprTokenizer().tokenize('(a b (c d)) e f (g)')
             ['(a b (c d))', 'e', 'f', '(g)']
 
+        Whitespace-separated text after the last s-expression is split too:
+
+            >>> SExprTokenizer().tokenize('(a b) c d')
+            ['(a b)', 'c', 'd']
+
         All parentheses are assumed to mark s-expressions.
         (No special processing is done to exclude parentheses that occur
         inside strings, or following backslash characters.)
@@ -133,7 +138,11 @@ class SExprTokenizer(TokenizerI):
                     pos = m.end()
         if self._strict and depth > 0:
             raise ValueError("Un-matched open paren at char %d" % pos)
-        if pos < len(text):
+        if depth == 0:
+            # No s-expression is left open, so the remaining text is plain
+            # tokens, which are split on whitespace like the text before a paren.
+            result += text[pos:].split()
+        elif pos < len(text):
             result.append(text[pos:])
         return result
 
