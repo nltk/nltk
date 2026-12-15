@@ -364,6 +364,7 @@
 - Bugbunny <https://github.com/bugbunny-research>
 - Aryan R. Ganjoo <https://github.com/AryanRG>
 - Tyler Harden <https://github.com/tylerjharden>
+- Rohith Dadi <https://github.com/rohithdadi>
 
 ## Others whose work we've taken and included in NLTK, but who didn't directly contribute it:
 
