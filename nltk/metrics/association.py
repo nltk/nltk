@@ -219,9 +219,15 @@ class BigramAssocMeasures(NgramAssocMeasures):
         """
         n_ii, n_io, n_oi, n_oo = cls._contingency(*marginals)
 
-        return (n_ii * n_oo - n_io * n_oi) ** 2 / (
+        denominator = (
             (n_ii + n_io) * (n_ii + n_oi) * (n_io + n_oo) * (n_oi + n_oo)
         )
+        if denominator == 0:
+            # A marginal is entirely empty (e.g. every bigram is the same
+            # word), so there is no variation to correlate: score 0.
+            return 0.0
+
+        return (n_ii * n_oo - n_io * n_oi) ** 2 / denominator
 
     @classmethod
     def chi_sq(cls, n_ii, n_ix_xi_tuple, n_xx):

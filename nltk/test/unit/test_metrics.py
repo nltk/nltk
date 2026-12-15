@@ -64,3 +64,18 @@ class TestLikelihoodRatio(unittest.TestCase):
             QuadgramAssocMeasures.likelihood_ratio,
             *(1, (1, 1, 1, 1), (1, 1, 1, 1, 1, 2), (1, 1, 1, 1), 1),
         )
+
+
+class TestPhiSq(unittest.TestCase):
+    def test_phi_sq_no_variation(self):
+        # Every bigram is the same word: a marginal is empty and the
+        # score is 0 rather than a ZeroDivisionError (#1622).
+        self.assertEqual(BigramAssocMeasures.phi_sq(2, (2, 2), 2), 0.0)
+        self.assertEqual(BigramAssocMeasures.chi_sq(2, (2, 2), 2), 0.0)
+
+    def test_phi_sq_value(self):
+        self.assertAlmostEqual(
+            BigramAssocMeasures.phi_sq(5, (10, 10), 100),
+            0.19753086419753085,
+            delta=_DELTA,
+        )
