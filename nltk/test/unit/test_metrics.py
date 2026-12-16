@@ -11,6 +11,14 @@ from nltk.metrics import (
 _DELTA = 1e-8
 
 
+class TestBigramMarginals(unittest.TestCase):
+    def test_asymmetric_contingency_table(self):
+        table = (2, 3, 5, 7)
+        marginals = BigramAssocMeasures._marginals(*table)
+        self.assertEqual(marginals, (2, (7, 5), 17))
+        self.assertEqual(BigramAssocMeasures._contingency(*marginals), table)
+
+
 class TestLikelihoodRatio(unittest.TestCase):
     def test_lr_bigram(self):
         self.assertAlmostEqual(

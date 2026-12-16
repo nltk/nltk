@@ -202,7 +202,7 @@ class BigramAssocMeasures(NgramAssocMeasures):
     @staticmethod
     def _marginals(n_ii, n_oi, n_io, n_oo):
         """Calculates values of contingency table marginals from its values."""
-        return (n_ii, (n_oi + n_ii, n_io + n_ii), n_oo + n_oi + n_io + n_ii)
+        return (n_ii, (n_io + n_ii, n_oi + n_ii), n_oo + n_oi + n_io + n_ii)
 
     @staticmethod
     def _expected_values(cont):
