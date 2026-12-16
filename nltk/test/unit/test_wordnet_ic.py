@@ -4,7 +4,7 @@ import pytest
 
 from nltk.corpus import wordnet as wn
 from nltk.corpus import wordnet_ic
-from nltk.corpus.reader.wordnet import information_content, lcs_ic
+from nltk.corpus.reader.wordnet import Synset, information_content, lcs_ic
 from nltk.data import FileSystemPathPointer
 
 
@@ -16,8 +16,10 @@ def shared_direct_counts():
 
 @pytest.fixture(scope="module")
 def shared_ic(shared_direct_counts):
-    """Compute noun IC once for the test module."""
-    return wn.compute_ic(direct_counts=shared_direct_counts, pos=("n",), smoothing=1)
+    """Compute noun set-based IC once for the test module."""
+    return wn.compute_ic_set(
+        direct_counts=shared_direct_counts, pos=("n",), smoothing=1
+    )
 
 
 class TestDynamicWordNetIC:
@@ -26,7 +28,14 @@ class TestDynamicWordNetIC:
         assert "n" in shared_direct_counts
         assert isinstance(shared_direct_counts["n"], dict)
 
-    def test_compute_ic_root_and_total(self, shared_direct_counts, shared_ic):
+    def test_get_unit_counts_structure(self):
+        subset = [wn.synset("dog.n.01"), wn.synset("cat.n.01")]
+        with patch.object(wn, "all_synsets", return_value=subset):
+            unit_counts = wn.get_unit_counts(pos="n")
+
+        assert unit_counts == {"n": {subset[0]: 1, subset[1]: 1}}
+
+    def test_compute_ic_set_root_and_total(self, shared_direct_counts, shared_ic):
         assert 0 in shared_ic["n"]
         expected_root = sum(shared_direct_counts["n"].values()) + 1
         assert shared_ic["n"][0] == expected_root
@@ -72,9 +81,9 @@ class TestDynamicWordNetIC:
         val_reloaded = information_content(dog, reloaded_ic)
         assert abs(val_orig - val_reloaded) < 1e-9
 
-    def test_compute_extrinsic_legacy_roundtrip(self, shared_direct_counts, tmp_path):
-        """Verify compute_extrinsic_legacy root normalization and roundtrip reload integrity."""
-        legacy_ic = wn.compute_extrinsic_legacy(
+    def test_compute_ic_legacy_roundtrip(self, shared_direct_counts, tmp_path):
+        """Verify compute_ic_legacy root normalization and roundtrip reload integrity."""
+        legacy_ic = wn.compute_ic_legacy(
             direct_counts=shared_direct_counts, pos=("n",), smoothing=1
         )
         export_file = tmp_path / "test_legacy_ic.dat"
@@ -90,18 +99,56 @@ class TestDynamicWordNetIC:
         entity = wn.synset("entity.n.01")
         assert information_content(entity, legacy_ic) >= 0.0
 
-    def test_compute_ic_dag_closure_isolated(self):
-        """Fast isolated test verifying topological closure propagation."""
-        carnivore = wn.synset("carnivore.n.01")
-        dog = wn.synset("dog.n.01")
-        canine = wn.synset("canine.n.02")
-        mock_direct = {"n": {dog: 5, canine: 10}}
+    def test_compute_ic_set_and_legacy_diamond(self):
+        """Verify set vs. legacy diamond propagation, unit counts, and accumulate=1."""
+        subset = [
+            wn.synset(name)
+            for name in (
+                "entity.n.01",
+                "physical_entity.n.01",
+                "abstraction.n.06",
+                "object.n.01",
+                "attribute.n.02",
+                "location.n.01",
+                "shape.n.02",
+                "amorphous_shape.n.01",
+                "space.n.02",
+            )
+        ]
+        subset_set = set(subset)
+        entity = wn.synset("entity.n.01")
+        space = wn.synset("space.n.02")
+        mock_direct = {"n": {space: 10}}
+        orig_narrower = Synset._narrower
 
-        with patch.object(wn, "all_synsets", return_value=[carnivore, canine, dog]):
-            ic = wn.compute_ic(direct_counts=mock_direct, pos=("n",), smoothing=0)
+        with (
+            patch.object(wn, "all_synsets", return_value=subset),
+            patch.object(
+                Synset,
+                "_narrower",
+                lambda self: [h for h in orig_narrower(self) if h in subset_set],
+            ),
+        ):
+            unit_counts = wn.get_unit_counts(pos="n")
+            ext_set = wn.compute_ic_set(direct_counts=mock_direct, pos="n")
+            ext_leg = wn.compute_ic_legacy(direct_counts=mock_direct, pos="n")
+            int_set = wn.compute_ic_set(direct_counts=unit_counts, pos="n")
+            int_leg = wn.compute_ic_legacy(direct_counts=unit_counts, pos="n")
+            a1_set = wn.compute_ic_set(direct_counts=mock_direct, pos="n", accumulate=1)
+            a1_leg = wn.compute_ic_legacy(
+                direct_counts=mock_direct, pos="n", accumulate=1
+            )
 
-        descendants = set(carnivore.closure(lambda s: s._narrower()))
-        descendants.add(carnivore)
-        expected_count = sum(mock_direct["n"].get(d, 0) for d in descendants)
+        # Set closure deduplicates diamond paths; legacy sums across both branches
+        assert ext_set["n"][entity.offset()] == 10
+        assert ext_leg["n"][entity.offset()] == 20
+        assert int_set["n"][entity.offset()] == len(subset)
+        assert int_leg["n"][entity.offset()] == len(subset) + 1
 
-        assert ic["n"][carnivore.offset()] == expected_count
+        # Pre-accumulated +1 equals base propagation + intrinsic propagation
+        assert a1_set["n"][entity.offset()] == (
+            ext_set["n"][entity.offset()] + int_set["n"][entity.offset()]
+        )
+        assert a1_leg["n"][entity.offset()] == (
+            ext_leg["n"][entity.offset()] + int_leg["n"][entity.offset()]
+        )
