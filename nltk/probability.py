@@ -1762,6 +1762,12 @@ class KneserNeyProbDist(ProbDistI):
             self._trigrams_contain[w1] += 1
             self._wordtypes_before[(w1, w2)] += 1
 
+        # continuation counts of the words already seen after each bigram,
+        # they are not available for the backoff of that bigram
+        self._seen_continuations = defaultdict(float)
+        for w0, w1, w2 in freqdist:
+            self._seen_continuations[(w0, w1)] += self._wordtypes_before[(w1, w2)]
+
     def prob(self, trigram):
         # sample must be a triple
         if len(trigram) != 3:
@@ -1787,7 +1793,9 @@ class KneserNeyProbDist(ProbDistI):
                 leftover_prob = (aftr * self.discount()) / self._bigrams[(w0, w1)]
 
                 # the beta (including normalization)
-                beta = bfr / (self._trigrams_contain[w1] - aftr)
+                beta = bfr / (
+                    self._trigrams_contain[w1] - self._seen_continuations[(w0, w1)]
+                )
 
                 prob = leftover_prob * beta
 
