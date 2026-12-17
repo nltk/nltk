@@ -47,7 +47,6 @@ from nltk.tag import map_tag
 from nltk.termsec import safe_print, sanitize_terminal
 from nltk.util import acyclic_breadth_first as _bfs
 from nltk.util import binary_search_file as _binary_search_file
-from nltk.util import breadth_first as _bfs0
 
 ######################################################################
 # Table of Contents
