@@ -8,6 +8,7 @@
 
 ## Contributors
 
+- 67-luck
 - Tom Aarsen
 - Rami Al-Rfou'
 - Mark Amery

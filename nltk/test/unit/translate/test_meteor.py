@@ -15,6 +15,13 @@ class TestMETEOR(unittest.TestCase):
         score = meteor_score(self.reference, self.candidate, preprocess=str.lower)
         assert score == 0.9921875
 
+    def test_hypothesis_iterator_with_multiple_references(self):
+        references = [["a", "test", "sentence"], ["a", "test"]]
+        hypothesis = ["a", "test"]
+        assert meteor_score(references, iter(hypothesis)) == meteor_score(
+            references, hypothesis
+        )
+
     def test_reference_type_check(self):
         str_reference = [" ".join(ref) for ref in self.reference]
         self.assertRaises(TypeError, meteor_score, str_reference, self.candidate)

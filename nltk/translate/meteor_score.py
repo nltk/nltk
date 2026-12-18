@@ -8,7 +8,7 @@
 
 
 from collections import defaultdict
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
 from itertools import chain, product
 from typing import List, Tuple
 
@@ -440,6 +440,9 @@ def meteor_score(
     :param gamma: relative weight assigned to fragmentation penalty.
     :return: The sentence-level METEOR score.
     """
+    # Each reference must be scored against the same hypothesis tokens.
+    if isinstance(hypothesis, Iterator):
+        hypothesis = list(hypothesis)
     return max(
         single_meteor_score(
             reference,
