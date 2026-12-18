@@ -40,11 +40,15 @@ loads it, before anything is read:
     >>> nltk.data.load('tokenizers/punkt/english.pickle')  # doctest: +ELLIPSIS
     Traceback (most recent call last):
       ...
-    ValueError: Refusing to load 'tokenizers/punkt/english.pickle': 'tokenizers/punkt' is a retired pickle package ... nltk.download('punkt_tab'), then nltk.tokenize.PunktTokenizer('english')...
+    ValueError: Refusing to load 'tokenizers/punkt/english.pickle':
+    'tokenizers/punkt' is a retired pickle package ...
+    nltk.download('punkt_tab'), then nltk.tokenize.PunktTokenizer('english')...
     >>> nltk.data.load('nltk:Tokenizers/PUNKT/PY3/German.pickle', format='raw')  # doctest: +ELLIPSIS
     Traceback (most recent call last):
       ...
-    ValueError: Refusing to load 'Tokenizers/PUNKT/PY3/German.pickle': 'tokenizers/punkt' is a retired pickle package ... nltk.download('punkt_tab'), then nltk.tokenize.PunktTokenizer('german')...
+    ValueError: Refusing to load 'Tokenizers/PUNKT/PY3/German.pickle':
+    'tokenizers/punkt' is a retired pickle package ...
+    nltk.download('punkt_tab'), then nltk.tokenize.PunktTokenizer('german')...
     >>> PunktTokenizer('german').tokenize('Er kam um 5 Uhr. Dann ging er.')
     ['Er kam um 5 Uhr.', 'Dann ging er.']
 
@@ -313,7 +317,9 @@ The `retrieve()` function accepts all url types:
     ...         'grammars/sample_grammars/toy.cfg']
     >>> for i, url in enumerate(urls):
     ...     nltk.data.retrieve(url, 'toy-%d.cfg' % i)
-    Retrieving 'https://raw.githubusercontent.com/nltk/nltk/develop/nltk/test/toy.cfg', saving to 'toy-0.cfg'
+    Retrieving
+    'https://raw.githubusercontent.com/nltk/nltk/develop/nltk/test/toy.cfg',
+    saving to 'toy-0.cfg'
     Retrieving 'file:...toy.cfg', saving to 'toy-1.cfg'
     Retrieving 'nltk:grammars/sample_grammars/toy.cfg', saving to 'toy-2.cfg'
     Retrieving 'nltk:grammars/sample_grammars/toy.cfg', saving to 'toy-3.cfg'

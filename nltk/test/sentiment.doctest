@@ -152,7 +152,8 @@ Vader
     compound: 0.4404, neg: 0.0, neu: 0.508, pos: 0.492,
     The book was kind of good.
     compound: 0.3832, neg: 0.0, neu: 0.657, pos: 0.343,
-    The plot was good, but the characters are uncompelling and the dialog is not great.
+    The plot was good, but the characters are uncompelling and the dialog is not
+    great.
     compound: -0.7042, neg: 0.327, neu: 0.579, pos: 0.094,
     A really bad, horrible book.
     compound: -0.8211, neg: 0.791, neu: 0.209, pos: 0.0,
@@ -198,25 +199,31 @@ Vader
     compound: 0.5228, neg: 0.0, neu: 0.703, pos: 0.297,
     Warren Beatty has never been so entertaining.
     compound: 0.5777, neg: 0.0, neu: 0.616, pos: 0.384,
-    I won't say that the movie is astounding and I wouldn't claim that the movie is too banal either.
+    I won't say that the movie is astounding and I wouldn't claim that the movie
+    is too banal either.
     compound: 0.4215, neg: 0.0, neu: 0.851, pos: 0.149,
     I like to hate Michael Bay films, but I couldn't fault this one
     compound: 0.3153, neg: 0.157, neu: 0.534, pos: 0.309,
     I like to hate Michael Bay films, BUT I couldn't help but fault this one
     compound: -0.1531, neg: 0.277, neu: 0.477, pos: 0.246,
-    It's one thing to watch an Uwe Boll film, but another thing entirely to pay for it
+    It's one thing to watch an Uwe Boll film, but another thing entirely to pay
+    for it
     compound: -0.2541, neg: 0.112, neu: 0.888, pos: 0.0,
     The movie was too good
     compound: 0.4404, neg: 0.0, neu: 0.58, pos: 0.42,
     This movie was actually neither that funny, nor super witty.
     compound: -0.6759, neg: 0.41, neu: 0.59, pos: 0.0,
-    This movie doesn't care about cleverness, wit or any other kind of intelligent humor.
+    This movie doesn't care about cleverness, wit or any other kind of
+    intelligent humor.
     compound: -0.1338, neg: 0.265, neu: 0.497, pos: 0.239,
-    Those who find ugly meanings in beautiful things are corrupt without being charming.
+    Those who find ugly meanings in beautiful things are corrupt without being
+    charming.
     compound: -0.3553, neg: 0.314, neu: 0.493, pos: 0.192,
-    There are slow and repetitive parts, BUT it has just enough spice to keep it interesting.
+    There are slow and repetitive parts, BUT it has just enough spice to keep it
+    interesting.
     compound: 0.4678, neg: 0.079, neu: 0.735, pos: 0.186,
-    The script is not fantastic, but the acting is decent and the cinematography is EXCELLENT!
+    The script is not fantastic, but the acting is decent and the cinematography
+    is EXCELLENT!
     compound: 0.7565, neg: 0.092, neu: 0.607, pos: 0.301,
     Roger Dodger is one of the most compelling variations on this theme.
     compound: 0.2944, neg: 0.0, neu: 0.834, pos: 0.166,
@@ -232,5 +239,6 @@ Vader
     compound: 0.0, neg: 0.0, neu: 1.0, pos: 0.0,
     the twin towers collapsed today
     compound: -0.2732, neg: 0.344, neu: 0.656, pos: 0.0,
-    However, Mr. Carter solemnly argues, his client carried out the kidnapping under orders and in the ''least offensive way possible.''
+    However, Mr. Carter solemnly argues, his client carried out the kidnapping
+    under orders and in the ''least offensive way possible.''
     compound: -0.5859, neg: 0.23, neu: 0.697, pos: 0.074,

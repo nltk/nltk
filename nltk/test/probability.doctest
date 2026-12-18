@@ -27,7 +27,9 @@ Note that items are sorted in order of decreasing frequency; two items of the sa
     >>> both = nltk.FreqDist(text1 + text2)
     >>> both_most_common = both.most_common()
     >>> list(itertools.chain(*(sorted(ys) for k, ys in itertools.groupby(both_most_common, key=lambda t: t[1]))))
-    [('fish', 3), ('anywhere', 2), ('good', 2), ('no', 2), ('porpoise', 2), ('!', 1), ('.', 1), ('a', 1), ('goes', 1), ('likes', 1), ('to', 1), ('without', 1)]
+    [('fish', 3), ('anywhere', 2), ('good', 2), ('no', 2), ('porpoise', 2),
+    ('!', 1), ('.', 1), ('a', 1), ('goes', 1), ('likes', 1), ('to', 1),
+    ('without', 1)]
 
     >>> both == fd1 + nltk.FreqDist(text2)
     True
@@ -86,7 +88,8 @@ ConditionalFreqDist
 
     >>> r = cfd1 + cfd2
     >>> [(i,r[i]) for i in r.conditions()]
-    [(1, FreqDist({'b': 6, 'c': 3, 'a': 1})), (2, FreqDist({'x': 7, 'y': 5, 'z': 2})), (3, FreqDist({'m': 1}))]
+    [(1, FreqDist({'b': 6, 'c': 3, 'a': 1})), (2, FreqDist({'x': 7, 'y': 5, 'z':
+    2})), (3, FreqDist({'m': 1}))]
 
     >>> r = cfd1 - cfd2
     >>> [(i,r[i]) for i in r.conditions()]
@@ -94,7 +97,8 @@ ConditionalFreqDist
 
     >>> r = cfd1 | cfd2
     >>> [(i,r[i]) for i in r.conditions()]
-    [(1, FreqDist({'b': 4, 'c': 3, 'a': 1})), (2, FreqDist({'x': 4, 'y': 3, 'z': 2})), (3, FreqDist({'m': 1}))]
+    [(1, FreqDist({'b': 4, 'c': 3, 'a': 1})), (2, FreqDist({'x': 4, 'y': 3, 'z':
+    2})), (3, FreqDist({'m': 1}))]
 
     >>> r = cfd1 & cfd2
     >>> [(i,r[i]) for i in r.conditions()]
@@ -262,7 +266,9 @@ add errant categories
       ...
     ValueError: Category blah not found
     >>> brown.categories()
-    ['adventure', 'belles_lettres', 'editorial', 'fiction', 'government', 'hobbies', 'humor', 'learned', 'lore', 'mystery', 'news', 'religion', 'reviews', 'romance', 'science_fiction']
+    ['adventure', 'belles_lettres', 'editorial', 'fiction', 'government',
+    'hobbies', 'humor', 'learned', 'lore', 'mystery', 'news', 'religion',
+    'reviews', 'romance', 'science_fiction']
 
 Issue 175: add the unseen bin to SimpleGoodTuringProbDist by default
 otherwise any unseen events get a probability of zero, i.e.,

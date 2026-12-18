@@ -159,8 +159,10 @@ signature <ORG, LOC>.
     ...         for rel in relextract.extract_rels('ORG', 'LOC', doc, corpus='ieer', pattern = IN):
     ...             print(relextract.rtuple(rel))
     [ORG: 'Christian Democrats'] ', the leading political forces in' [LOC: 'Italy']
-    [ORG: 'AP'] ') _ Lebanese guerrillas attacked Israeli forces in southern' [LOC: 'Lebanon']
-    [ORG: 'Security Council'] 'adopted Resolution 425. Huge yellow banners hung across intersections in' [LOC: 'Beirut']
+    [ORG: 'AP'] ') _ Lebanese guerrillas attacked Israeli forces in southern'
+    [LOC: 'Lebanon']
+    [ORG: 'Security Council'] 'adopted Resolution 425. Huge yellow banners hung
+    across intersections in' [LOC: 'Beirut']
     [ORG: 'U.N.'] 'failures in' [LOC: 'Africa']
     [ORG: 'U.N.'] 'peacekeeping operation in' [LOC: 'Somalia']
     [ORG: 'U.N.'] 'partners on a more effective role in' [LOC: 'Africa']
@@ -172,7 +174,8 @@ signature <ORG, LOC>.
     [ORG: 'McGlashan &AMP; Sarrail'] 'firm in' [LOC: 'San Mateo']
     [ORG: 'Freedom Forum'] 'in' [LOC: 'Arlington']
     [ORG: 'Brookings Institution'] ', the research group in' [LOC: 'Washington']
-    [ORG: 'Idealab'] ', a self-described business incubator based in' [LOC: 'Los Angeles']
+    [ORG: 'Idealab'] ', a self-described business incubator based in' [LOC: 'Los
+    Angeles']
     [ORG: 'Open Text'] ', based in' [LOC: 'Waterloo']
     ...
 
@@ -212,10 +215,13 @@ of roles that a PERSON can occupy in an ORGANIZATION.
     ...             print(relextract.rtuple(rel))
     [PER: 'Kivutha Kibwana'] ', of the' [ORG: 'National Convention Assembly']
     [PER: 'Boban Boskovic'] ', chief executive of the' [ORG: 'Plastika']
-    [PER: 'Annan'] ', the first sub-Saharan African to head the' [ORG: 'United Nations']
+    [PER: 'Annan'] ', the first sub-Saharan African to head the' [ORG: 'United
+    Nations']
     [PER: 'Kiriyenko'] 'became a foreman at the' [ORG: 'Krasnoye Sormovo']
-    [PER: 'Annan'] ', the first sub-Saharan African to head the' [ORG: 'United Nations']
-    [PER: 'Mike Godwin'] ', chief counsel for the' [ORG: 'Electronic Frontier Foundation']
+    [PER: 'Annan'] ', the first sub-Saharan African to head the' [ORG: 'United
+    Nations']
+    [PER: 'Mike Godwin'] ', chief counsel for the' [ORG: 'Electronic Frontier
+    Foundation']
     ...
 
 In the case of the CoNLL2002 data, we can include POS tags in the

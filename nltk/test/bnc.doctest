@@ -21,10 +21,12 @@ Checking the word access.
     ['ah', 'there', 'we', 'be', ',', '.']
 
     >>> bnc.tagged_words()[:6]
-    [('Ah', 'INTERJ'), ('there', 'ADV'), ('we', 'PRON'), ('are', 'VERB'), (',', 'PUN'), ('.', 'PUN')]
+    [('Ah', 'INTERJ'), ('there', 'ADV'), ('we', 'PRON'), ('are', 'VERB'), (',',
+    'PUN'), ('.', 'PUN')]
 
     >>> bnc.tagged_words(c5=True)[:6]
-    [('Ah', 'ITJ'), ('there', 'AV0'), ('we', 'PNP'), ('are', 'VBB'), (',', 'PUN'), ('.', 'PUN')]
+    [('Ah', 'ITJ'), ('there', 'AV0'), ('we', 'PNP'), ('are', 'VBB'), (',',
+    'PUN'), ('.', 'PUN')]
 
 Testing access to the sentences.
 --------------------------------
@@ -38,9 +40,11 @@ Testing access to the sentences.
     ['ah', 'there', 'we', 'be', ',', '.']
 
     >>> bnc.tagged_sents()[0]
-    [('Ah', 'INTERJ'), ('there', 'ADV'), ('we', 'PRON'), ('are', 'VERB'), (',', 'PUN'), ('.', 'PUN')]
+    [('Ah', 'INTERJ'), ('there', 'ADV'), ('we', 'PRON'), ('are', 'VERB'), (',',
+    'PUN'), ('.', 'PUN')]
     >>> bnc.tagged_sents(c5=True)[0]
-    [('Ah', 'ITJ'), ('there', 'AV0'), ('we', 'PNP'), ('are', 'VBB'), (',', 'PUN'), ('.', 'PUN')]
+    [('Ah', 'ITJ'), ('there', 'AV0'), ('we', 'PNP'), ('are', 'VBB'), (',',
+    'PUN'), ('.', 'PUN')]
 
 A not lazy loader.
 ------------------
@@ -50,11 +54,15 @@ A not lazy loader.
     >>> len(eager.words())
     151
     >>> eager.words(stem=True)[6:17]
-    ['right', 'abdominal', 'wound', ',', 'she', 'be', 'a', 'wee', 'bit', 'confuse', '.']
+    ['right', 'abdominal', 'wound', ',', 'she', 'be', 'a', 'wee', 'bit',
+    'confuse', '.']
 
     >>> eager.tagged_words()[6:11]
-    [('Right', 'ADV'), ('abdominal', 'ADJ'), ('wound', 'SUBST'), (',', 'PUN'), ('she', 'PRON')]
+    [('Right', 'ADV'), ('abdominal', 'ADJ'), ('wound', 'SUBST'), (',', 'PUN'),
+    ('she', 'PRON')]
     >>> eager.tagged_words(c5=True)[6:17]
-    [('Right', 'AV0'), ('abdominal', 'AJ0'), ('wound', 'NN1'), (',', 'PUN'), ('she', 'PNP'), ("'s", 'VBZ'), ('a', 'AT0'), ('wee', 'AJ0-NN1'), ('bit', 'NN1'), ('confused', 'VVN-AJ0'), ('.', 'PUN')]
+    [('Right', 'AV0'), ('abdominal', 'AJ0'), ('wound', 'NN1'), (',', 'PUN'),
+    ('she', 'PNP'), ("'s", 'VBZ'), ('a', 'AT0'), ('wee', 'AJ0-NN1'), ('bit',
+    'NN1'), ('confused', 'VVN-AJ0'), ('.', 'PUN')]
     >>> len(eager.sents())
     15

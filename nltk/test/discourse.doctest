@@ -491,7 +491,8 @@ In order to play around with your own version of background knowledge,
 you might want to start off with a local copy of ``background.fol``:
 
     >>> nltk.data.retrieve('grammars/book_grammars/background.fol')
-    Retrieving 'nltk:grammars/book_grammars/background.fol', saving to 'background.fol'
+    Retrieving 'nltk:grammars/book_grammars/background.fol', saving to
+    'background.fol'
 
 After you have modified the file, the ``load_fol()`` function will parse
 the strings in the file into expressions of ``nltk.sem.logic``.
@@ -536,10 +537,12 @@ Regression Testing from book
     <BLANKLINE>
     s1-r0: ([z1],[PRO(z1), runs(z1)])
     >>> dt.readings(show_thread_readings=True)
-    d0: ['s0-r0', 's1-r0'] : ([z1,z2],[boy(z1), (([z3],[dog(z3)]) -> ([],[chases(z3,z1)])), (z2 = z1), runs(z2)])
+    d0: ['s0-r0', 's1-r0'] : ([z1,z2],[boy(z1), (([z3],[dog(z3)]) ->
+    ([],[chases(z3,z1)])), (z2 = z1), runs(z2)])
     d1: ['s0-r1', 's1-r0'] : INVALID: AnaphoraResolutionException
     >>> dt.readings(filter=True, show_thread_readings=True)
-    d0: ['s0-r0', 's1-r0'] : ([z1,z3],[boy(z1), (([z2],[dog(z2)]) -> ([],[chases(z2,z1)])), (z3 = z1), runs(z3)])
+    d0: ['s0-r0', 's1-r0'] : ([z1,z3],[boy(z1), (([z2],[dog(z2)]) ->
+    ([],[chases(z2,z1)])), (z3 = z1), runs(z3)])
 
     >>> logic._counter._value = 0
 

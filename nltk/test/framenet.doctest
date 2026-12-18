@@ -75,9 +75,11 @@ that pattern:
     >>> x = fn.frames(r'(?i)crim')
     >>> x.sort(key=itemgetter('ID'))
     >>> x
-    [<frame ID=200 name=Criminal_process>, <frame ID=500 name=Criminal_investigation>, ...]
+    [<frame ID=200 name=Criminal_process>, <frame ID=500
+    name=Criminal_investigation>, ...]
     >>> PrettyList(sorted(x, key=itemgetter('ID')))
-    [<frame ID=200 name=Criminal_process>, <frame ID=500 name=Criminal_investigation>, ...]
+    [<frame ID=200 name=Criminal_process>, <frame ID=500
+    name=Criminal_investigation>, ...]
 
 To get the details of a particular Frame, you can use the `frame()`
 function passing in the frame number:
@@ -90,7 +92,8 @@ function passing in the frame number:
     >>> f.name
     'Arrest'
     >>> f.definition
-    "Authorities charge a Suspect, who is under suspicion of having committed a crime..."
+    "Authorities charge a Suspect, who is under suspicion of having committed a
+    crime..."
     >>> len(f.lexUnit)
     11
     >>> pprint(sorted([x for x in f.FE]))
@@ -107,7 +110,8 @@ function passing in the frame number:
      'Time',
      'Type']
     >>> pprint(f.frameRelations)
-    [<Parent=Intentionally_affect -- Inheritance -> Child=Arrest>, <Complex=Criminal_process -- Subframe -> Component=Arrest>, ...]
+    [<Parent=Intentionally_affect -- Inheritance -> Child=Arrest>,
+    <Complex=Criminal_process -- Subframe -> Component=Arrest>, ...]
 
 The `frame()` function shown above returns a dict object containing
 detailed information about the Frame. See the documentation on the
@@ -258,7 +262,8 @@ of these documents can be obtained by calling the `docs()` function:
           ******
           Comple
           [4]
-     (Desir=Desiring, Cause_t=Cause_to_make_noise, Cause=Cause_motion, Comple=Completeness)
+     (Desir=Desiring, Cause_t=Cause_to_make_noise, Cause=Cause_motion,
+     Comple=Completeness)
     <BLANKLINE>
 
     >>> d.sentence[49].annotationSet[1]
