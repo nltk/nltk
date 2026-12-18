@@ -608,7 +608,8 @@ Create a set of PCFG productions.
     A
 
     >>> grammar.productions()
-    [A -> B B [0.3], A -> C B C [0.7], B -> B D [0.5], B -> C [0.5], C -> 'a' [0.1], C -> 'b' [0.9], D -> 'b' [1.0]]
+    [A -> B B [0.3], A -> C B C [0.7], B -> B D [0.5], B -> C [0.5], C -> 'a'
+    [0.1], C -> 'b' [0.9], D -> 'b' [1.0]]
 
 Induce some productions using parsed Treebank data.
 

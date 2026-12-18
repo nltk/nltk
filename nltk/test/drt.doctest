@@ -173,7 +173,8 @@ Parser
 
     >>> logic._counter._value = 0
     >>> print(dexpr('([],[(([x],[dog(x)]) -> ([e,y],[boy(y), chase(e), subj(e,x), obj(e,y)]))])+([e,x],[PRO(x), run(e), subj(e,x)])').simplify().normalize().normalize())
-    ([e02,z5],[(([z3],[dog(z3)]) -> ([e01,z4],[boy(z4), chase(e01), subj(e01,z3), obj(e01,z4)])), PRO(z5), run(e02), subj(e02,z5)])
+    ([e02,z5],[(([z3],[dog(z3)]) -> ([e01,z4],[boy(z4), chase(e01),
+    subj(e01,z3), obj(e01,z4)])), PRO(z5), run(e02), subj(e02,z5)])
 
 ``fol()``
 -----------
@@ -375,15 +376,19 @@ regression tests
     True
     >>> d = dexpr('([],[([x,y],[B(x,y,h), ([a,b],[dee(x,a,g)])])->([z,w],[cee(x,y,f), ([c,d],[E(x,c,d,e)])])])')
     >>> sorted(d.free())
-    [Variable('B'), Variable('E'), Variable('e'), Variable('f'), Variable('g'), Variable('h')]
+    [Variable('B'), Variable('E'), Variable('e'), Variable('f'), Variable('g'),
+    Variable('h')]
     >>> sorted(d.variables())
-    [Variable('B'), Variable('E'), Variable('e'), Variable('f'), Variable('g'), Variable('h')]
+    [Variable('B'), Variable('E'), Variable('e'), Variable('f'), Variable('g'),
+    Variable('h')]
     >>> sorted(d.get_refs(True))
-    [Variable('a'), Variable('b'), Variable('c'), Variable('d'), Variable('w'), Variable('x'), Variable('y'), Variable('z')]
+    [Variable('a'), Variable('b'), Variable('c'), Variable('d'), Variable('w'),
+    Variable('x'), Variable('y'), Variable('z')]
     >>> sorted(d.conds[0].get_refs(False))
     [Variable('x'), Variable('y')]
     >>> print(dexpr('([x,y],[A(x,y), (x=y), ([],[B(x,y)])->([],[C(x,y)]), ([x,y],[D(x,y)])->([],[E(x,y)]), ([],[F(x,y)])->([x,y],[G(x,y)])])').eliminate_equality())
-    ([x],[A(x,x), (([],[B(x,x)]) -> ([],[C(x,x)])), (([x,y],[D(x,y)]) -> ([],[E(x,y)])), (([],[F(x,x)]) -> ([x,y],[G(x,y)]))])
+    ([x],[A(x,x), (([],[B(x,x)]) -> ([],[C(x,x)])), (([x,y],[D(x,y)]) ->
+    ([],[E(x,y)])), (([],[F(x,x)]) -> ([x,y],[G(x,y)]))])
     >>> print(dexpr('([x,y],[A(x,y), (x=y)]) -> ([],[B(x,y)])').eliminate_equality())
     (([x],[A(x,x)]) -> ([],[B(x,x)]))
     >>> print(dexpr('([x,y],[A(x,y)]) -> ([],[B(x,y), (x=y)])').eliminate_equality())

@@ -1151,7 +1151,8 @@ Mixing dicts and FeatStructs is discouraged:
     >>> unify(dict(x=1), FeatStruct(x=1))
     Traceback (most recent call last):
       . . .
-    ValueError: Mixing FeatStruct objects with Python dicts and lists is not supported.
+    ValueError: Mixing FeatStruct objects with Python dicts and lists is not
+    supported.
 
 But you can do it if you really want, by explicitly stating that both
 dictionaries and FeatStructs should be treated as feature structures:

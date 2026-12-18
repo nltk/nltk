@@ -43,7 +43,9 @@ Printing properties of the corpus files.
     Id :  01a
     Lang :  eng
     Version :  2.0.1
-    {http://www.w3.org/2001/XMLSchema-instance}schemaLocation :  http://www.talkbank.org/ns/talkbank http://talkbank.org/software/talkbank.xsd
+    {http://www.w3.org/2001/XMLSchema-instance}schemaLocation : 
+    http://www.talkbank.org/ns/talkbank
+    http://talkbank.org/software/talkbank.xsd
 
 Printing information of participants of the corpus. The most common codes for
 the participants are 'CHI' (target child), 'MOT' (mother), and 'INV' (investigator).
@@ -53,10 +55,12 @@ the participants are 'CHI' (target child), 'MOT' (mother), and 'INV' (investigat
     ...     for key in sorted(this_corpus_participants.keys()):
     ...         dct = this_corpus_participants[key]
     ...         print(key, ": ", [(k, dct[k]) for k in sorted(dct.keys())])
-    CHI :  [('age', 'P2Y1M3D'), ('group', 'normal'), ('id', 'CHI'), ('language', 'eng'), ('role', 'Target_Child'), ('sex', 'female')]
+    CHI :  [('age', 'P2Y1M3D'), ('group', 'normal'), ('id', 'CHI'), ('language',
+    'eng'), ('role', 'Target_Child'), ('sex', 'female')]
     INV :  [('id', 'INV'), ('language', 'eng'), ('role', 'Investigator')]
     MOT :  [('id', 'MOT'), ('language', 'eng'), ('role', 'Mother')]
-    CHI :  [('age', 'P2Y1M12D'), ('group', 'normal'), ('id', 'CHI'), ('language', 'eng'), ('role', 'Target_Child'), ('sex', 'female')]
+    CHI :  [('age', 'P2Y1M12D'), ('group', 'normal'), ('id', 'CHI'),
+    ('language', 'eng'), ('role', 'Target_Child'), ('sex', 'female')]
     INV :  [('id', 'INV'), ('language', 'eng'), ('role', 'Investigator')]
     MOT :  [('id', 'MOT'), ('language', 'eng'), ('role', 'Mother')]
 
@@ -92,7 +96,8 @@ POS tags in the CHILDES are automatically assigned by MOR and POST programs
     ('with', 'prep'), ('Child', 'n:prop'), ('Lastname', 'n:prop'), ('and', 'coord'),
     ('it', 'pro'), ('is', 'v:cop'), ('March', 'n:prop'), ('fourth', 'adj'),
     ('I', 'pro:sub'), ('believe', 'v'), ('and', 'coord'), ('when', 'adv:wh'),
-    ('was', 'v:cop'), ("Parent's", 'n:prop'), ('birthday', 'n'), ("Child's", 'n:prop'),
+    ('was', 'v:cop'), ("Parent's", 'n:prop'), ('birthday', 'n'), ("Child's",
+    'n:prop'),
     ('oh', 'co'), ("I'm", 'pro:sub'), ('sorry', 'adj'), ("that's", 'pro:dem'),
     ('okay', 'adj'), ('February', 'n:prop'), ('first', 'adj'),
     ('nineteen', 'det:num'), ('eighty', 'det:num'), ('four', 'det:num')]
@@ -108,18 +113,22 @@ POS tags in the CHILDES are automatically assigned by MOR and POST programs
     [('February', 'n:prop'), ('first', 'adj'), ('nineteen', 'det:num'),
     ('eighty', 'det:num'), ('four', 'det:num')],
     [('great', 'adj')],
-    [('and', 'coord'), ("she's", 'pro:sub'), ('two', 'det:num'), ('years', 'n'), ('old', 'adj')],
+    [('and', 'coord'), ("she's", 'pro:sub'), ('two', 'det:num'), ('years', 'n'),
+    ('old', 'adj')],
     [('correct', 'adj')],
-    [('okay', 'co')], [('she', 'pro:sub'), ('just', 'adv:int'), ('turned', 'part'), ('two', 'det:num'),
+    [('okay', 'co')], [('she', 'pro:sub'), ('just', 'adv:int'), ('turned',
+    'part'), ('two', 'det:num'),
     ('a', 'det'), ('month', 'n'), ('ago', 'adv')]]
 
 When the argument *stem* is true, the word stems (e.g., 'is' -> 'be-3PS') are
 used instead of the original words.
 
     >>> valian.words('Valian/01a.xml')[:30]
-    ['at', 'Parent', "Lastname's", 'house', 'with', 'Child', 'Lastname', 'and', 'it', 'is', ...
+    ['at', 'Parent', "Lastname's", 'house', 'with', 'Child', 'Lastname', 'and',
+    'it', 'is', ...
     >>> valian.words('Valian/01a.xml',stem=True)[:30]
-    ['at', 'Parent', 'Lastname', 's', 'house', 'with', 'Child', 'Lastname', 'and', 'it', 'be-3S', ...
+    ['at', 'Parent', 'Lastname', 's', 'house', 'with', 'Child', 'Lastname',
+    'and', 'it', 'be-3S', ...
 
 When the argument *replace* is true, the replaced words are used instead of
 the original words.
