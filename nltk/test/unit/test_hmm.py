@@ -102,3 +102,27 @@ def test_tag_repeated_unseen_word():
 
 def setup_module(module):
     pytest.importorskip("numpy")
+
+
+def _toy_tagger():
+    train = [
+        [("the", "DT"), ("cat", "NN"), ("sat", "VBD")],
+        [("a", "DT"), ("dog", "NN"), ("ran", "VBD")],
+    ]
+    return hmm.HiddenMarkovModelTagger.train(train)
+
+
+def test_tag_empty_sentence():
+    tagger = _toy_tagger()
+    assert tagger.tag([]) == []
+    assert tagger.best_path([]) == []
+    assert tagger.best_path_simple([]) == []
+
+
+def test_tag_sents_with_empty_sentence():
+    tagger = _toy_tagger()
+    assert tagger.tag_sents([["the", "cat"], [], ["a", "dog"]]) == [
+        [("the", "DT"), ("cat", "NN")],
+        [],
+        [("a", "DT"), ("dog", "NN")],
+    ]

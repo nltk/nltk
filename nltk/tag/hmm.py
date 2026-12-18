@@ -387,6 +387,8 @@ class HiddenMarkovModelTagger(TaggerI):
 
     def _best_path(self, unlabeled_sequence):
         T = len(unlabeled_sequence)
+        if T == 0:
+            return []
         N = len(self._states)
         self._create_cache()
         self._update_cache(unlabeled_sequence)
@@ -431,6 +433,8 @@ class HiddenMarkovModelTagger(TaggerI):
 
     def _best_path_simple(self, unlabeled_sequence):
         T = len(unlabeled_sequence)
+        if T == 0:
+            return []
         N = len(self._states)
         V = np.zeros((T, N), np.float64)
         B = {}
