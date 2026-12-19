@@ -157,6 +157,7 @@
 - Lorenzo Rubio
 - Alex Rudnick
 - Jussi Salmela
+- Ismat Samadov
 - Geoffrey Sampson
 - Kepa Sarasola
 - Kevin Scannell
