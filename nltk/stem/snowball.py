@@ -10,6 +10,7 @@
 # Algorithms: Dr Martin Porter <martin@tartarus.org>
 #             Assem Chelli <assem.ch@gmail.com>  arabic stemming algorithm
 #             Benzahia Lakhdar <lakhdar.benzahia@gmail.com>
+#             Ismat Samadov <https://github.com/ismatsamadov>  azerbaijani stemming algorithm
 # URL: <https://www.nltk.org/>
 # For license information, see LICENSE.TXT
 
@@ -36,7 +37,7 @@ class SnowballStemmer(StemmerI):
     Snowball Stemmer
 
     The following languages are supported:
-    Arabic, Danish, Dutch, English, Finnish, French, German,
+    Arabic, Azerbaijani, Danish, Dutch, English, Finnish, French, German,
     Hungarian, Italian, Norwegian, Portuguese, Romanian, Russian,
     Spanish and Swedish.
 
@@ -55,8 +56,8 @@ class SnowballStemmer(StemmerI):
 
     >>> from nltk.stem import SnowballStemmer # See which languages are supported
     >>> print(" ".join(SnowballStemmer.languages)) # doctest: +NORMALIZE_WHITESPACE
-    arabic danish dutch english finnish french german hungarian
-    italian norwegian porter portuguese romanian russian
+    arabic azerbaijani danish dutch english finnish french german
+    hungarian italian norwegian porter portuguese romanian russian
     spanish swedish
     >>> stemmer = SnowballStemmer("german") # Choose a language
     >>> stemmer.stem("Autobahnen") # Stem a word
@@ -83,6 +84,7 @@ class SnowballStemmer(StemmerI):
 
     languages = (
         "arabic",
+        "azerbaijani",
         "danish",
         "dutch",
         "english",
@@ -903,6 +905,362 @@ class ArabicStemmer(_StandardStemmer):
         modified_word = self.__normalize_post(modified_word)
         stemmed_word = modified_word
         return stemmed_word
+
+
+class AzerbaijaniStemmer(_LanguageSpecificStemmer):
+    """
+    The Azerbaijani Snowball stemmer.
+
+    It takes the inflections off a noun, from the outside in: the
+    predicative -dIr, the -kI after a locative, one case, the possessive
+    of the third person or of the plural, the plural, and last a final
+    vowel that the one-letter endings cannot be told from.  An ending is
+    only taken when its vowel agrees with the last vowel before it (vowel
+    harmony), and a buffer consonant (s, n or y) only after a vowel.  A k
+    or q that became y or g with breve before a vowel-initial ending is
+    written back.  Verbs and derivational suffixes are left alone.
+
+    Words are lower-cased the Azerbaijani way (I as dotless i, I with dot
+    above as i).  A word that was lower-cased the generic way gets the same
+    stem when only its first letter was a capital.
+
+    :cvar __vowels: The Azerbaijani vowels.
+    :type __vowels: unicode
+    :cvar __two_way_vowels: The vowels of an ending that has two forms.
+    :type __two_way_vowels: unicode
+    :cvar __four_way_vowels: The vowels of an ending that has four forms.
+    :type __four_way_vowels: unicode
+    :cvar __harmony: The vowels that each vowel of an ending can follow.
+    :type __harmony: dict
+    :cvar __n_buffer_vowels: The vowels after which an n can be a buffer
+                             consonant.
+    :type __n_buffer_vowels: unicode
+    :cvar __soft_vowels: The vowels after which a final k is written y
+                         before a vowel.
+    :type __soft_vowels: unicode
+    :cvar __protected_stems: Words whose own last letters read as an ending.
+    :type __protected_stems: tuple
+    :note: A detailed description of the Azerbaijani
+           stemming algorithm can be found under
+           https://snowballstem.org/algorithms/azerbaijani/stemmer.html
+
+    """
+
+    __vowels = "a\u0131oue\u0259i\xf6\xfc"  # a ı o u e ə i ö ü
+    __two_way_vowels = "a\u0259"  # a ə
+    __four_way_vowels = "\u0131iu\xfc"  # ı i u ü
+    __harmony = {
+        "a": "a\u0131ou",  # a after a, ı, o and u
+        "\u0259": "e\u0259i\xf6\xfc",  # ə after e, ə, i, ö and ü
+        "\u0131": "a\u0131",  # ı after a and ı
+        "i": "e\u0259i",  # i after e, ə and i
+        "u": "ou",  # u after o and u
+        "\xfc": "\xf6\xfc",  # ü after ö and ü
+    }
+    # Not o, as nouns ending in -on (telefon) are far commoner than nouns
+    # ending in -o (radio), and not a but in -ya (Rusiyanın), as nouns ending
+    # in -an (zaman, insan) outnumber those ending in -a.
+    __n_buffer_vowels = "\u0131ue\u0259i\xf6\xfc"  # ı u e ə i ö ü
+    # Not e, as a word ending in -ey keeps its y (lisey, muzey), and not ö,
+    # as no word of two syllables or more ends in -ök.
+    __soft_vowels = "\u0259i\xfc"  # ə i ü
+    __protected_stems = ("qaraba\u011f", "t\xfcrkiy\u0259")  # qarabağ, türkiyə
+
+    def stem(self, word):
+        """
+        Stem an Azerbaijani word and return the stemmed form.
+
+        :param word: The word that is stemmed.
+        :type word: str or unicode
+        :return: The stemmed form.
+        :rtype: unicode
+
+        """
+        # Lower-case the Azerbaijani way, I as ı and İ as i.
+        word = word.replace("I", "\u0131").replace("\u0130", "i").lower()
+
+        if word in self.stopwords:
+            return word
+
+        # Lower-cased the generic way, İ becomes i and a combining dot above,
+        # and I becomes i.  Drop the dot after i and read an initial ı as i,
+        # so that a capitalised word has one stem however it was lower-cased.
+        if word.startswith("\u0131"):
+            word = "i" + word[1:]
+        letters = []
+        for letter in word:
+            if letter == "\u0307" and letters and letters[-1] == "i":
+                continue
+            letters.append(letter)
+        word = "".join(letters)
+
+        # A word of one syllable is left as it is.
+        if sum(letter in self.__vowels for letter in word) < 2:
+            return word
+
+        # No ending is taken from inside a protected word: Türkiyə is not
+        # türki + yə, and Qarabağı is not the possessive of Qarabaq.
+        protect = max(
+            (len(stem) for stem in self.__protected_stems if word.startswith(stem)),
+            default=0,
+        )
+
+        # Take off at most one ending in each step, trying them in order, and
+        # note whether the innermost ending taken began with a vowel.
+        vowel_ending = False
+        for step in (
+            ((self.__predicative, False),),
+            ((self.__ki, False),),
+            (
+                (self.__case_after_possessive, False),
+                (self.__ablative, False),
+                (self.__locative, False),
+                (self.__comitative, False),
+                (self.__genitive_after_vowel, False),
+                (self.__dative_after_vowel, False),
+                (self.__accusative_after_vowel, False),
+                (self.__genitive_after_consonant, True),
+                (self.__dative_after_consonant, True),
+            ),
+            (
+                (self.__plural_possessive, False),
+                (self.__possessive_after_vowel, False),
+                (self.__possessive_after_consonant, True),
+            ),
+            ((self.__plural, False),),
+            ((self.__final_vowel, False),),
+        ):
+            for ending, begins_with_vowel in step:
+                start = ending(word, protect)
+                if start is not None:
+                    word = word[:start]
+                    vowel_ending = begins_with_vowel
+                    break
+
+        # At the end of a word of two syllables or more, k is written y and q
+        # is written ğ before a vowel: dəstəyi, avadanlığı.  Write them back
+        # if the innermost ending taken began with a vowel.
+        if (
+            vowel_ending
+            and len(word) - 1 >= protect
+            and sum(letter in self.__vowels for letter in word[:-1]) >= 2
+        ):
+            if word.endswith("\u011f"):
+                word = word[:-1] + "q"
+            elif word.endswith("y") and word[-2] in self.__soft_vowels:
+                word = word[:-1] + "k"
+
+        return word
+
+    def __vowel(self, word, end, vowels):
+        """
+        Return end - 1 if word[end - 1] is one of vowels and agrees with
+        the last vowel before it, and None otherwise.
+        """
+        if end < 1 or word[end - 1] not in vowels:
+            return None
+        for letter in reversed(word[: end - 1]):
+            if letter in self.__vowels:
+                if letter in self.__harmony[word[end - 1]]:
+                    return end - 1
+                return None
+        return None
+
+    def __match(self, word, end, pattern):
+        """
+        Return where pattern starts if word[:end] ends with it, and None
+        otherwise.  In pattern, A stands for a vowel with two forms and I
+        for one with four, each agreeing with the last vowel before it.
+        """
+        for letter in reversed(pattern):
+            if letter == "A":
+                end = self.__vowel(word, end, self.__two_way_vowels)
+            elif letter == "I":
+                end = self.__vowel(word, end, self.__four_way_vowels)
+            elif end >= 1 and word[end - 1] == letter:
+                end -= 1
+            else:
+                end = None
+            if end is None:
+                return None
+        return end
+
+    def __leaves(self, start, letters, protect):
+        """
+        Whether an ending that starts at start leaves at least letters
+        letters, and all of a protected word.
+        """
+        # An ending that begins with a consonant has to leave two letters
+        # (illər, ildə), any other four.
+        return start >= max(letters, protect)
+
+    def __vowel_before(self, word, end):
+        return end >= 1 and word[end - 1] in self.__vowels
+
+    def __non_vowel_before(self, word, end):
+        return end >= 1 and word[end - 1] not in self.__vowels
+
+    def __n_buffer(self, word, end):
+        """Whether an n after word[:end] can be a buffer consonant."""
+        return (end >= 1 and word[end - 1] in self.__n_buffer_vowels) or word.endswith(
+            "ya", 0, end
+        )
+
+    def __possible_buffer(self, word, end):
+        """Whether the last letter of word[:end] can be a buffer consonant."""
+        if end < 2:
+            return False
+        if word[end - 1] in "sy":
+            return word[end - 2] in self.__vowels
+        return word[end - 1] == "n" and self.__n_buffer(word, end - 1)
+
+    def __ending(self, word, pattern, letters, protect):
+        """Return where pattern starts at the end of word, if it may go."""
+        start = self.__match(word, len(word), pattern)
+        if start is not None and self.__leaves(start, letters, protect):
+            return start
+        return None
+
+    def __one_letter_ending(self, word, vowels, protect):
+        """
+        Return where a vowel of vowels after a consonant at the end of word
+        starts, or None.
+        """
+        start = self.__vowel(word, len(word), vowels)
+        if start is None or not self.__non_vowel_before(word, start):
+            return None
+        # It has to leave five letters where the letter before it could be a
+        # buffer consonant, so that Bakı, atası and qızı keep their last
+        # vowel, and four otherwise.
+        letters = 5 if self.__possible_buffer(word, start) else 4
+        if self.__leaves(start, letters, protect):
+            return start
+        return None
+
+    def __predicative(self, word, protect):
+        # -dIr: mühasibdir.
+        return self.__ending(word, "dIr", 2, protect)
+
+    def __ki(self, word, protect):
+        # -kI after a locative, its vowel following the locative's:
+        # Bakıdakı, Gəncədəki.
+        if word.endswith(("dak\u0131", "d\u0259ki")):
+            return len(word) - 2
+        return None
+
+    def __case_after_possessive(self, word, protect):
+        # A case after a possessive takes an n: şöbəsindən, şöbəsində,
+        # şöbəsinin, şöbəsinə, şöbəsini.  It is taken however short the
+        # possessive it leaves: arasında is arası.
+        for pattern in ("ndAn", "ndA", "nIn", "nA", "nI"):
+            start = self.__match(word, len(word), pattern)
+            if start is not None:
+                if self.__possessive_shape(word, start, protect):
+                    return start
+                return None
+        return None
+
+    def __possessive_shape(self, word, end, protect):
+        """Whether word[:end] ends like a possessive: -lArI or -(s)I."""
+        if self.__match(word, end, "lArI") is not None:
+            return True
+        start = self.__match(word, end, "I")
+        if start is None:
+            return False
+        if word.endswith("s", 0, start) and self.__vowel_before(word, start - 1):
+            start -= 1
+        elif not self.__non_vowel_before(word, start):
+            return False
+        return self.__leaves(start, 2, protect)
+
+    def __ablative(self, word, protect):
+        # -dAn: Bakıdan.
+        return self.__ending(word, "dAn", 2, protect)
+
+    def __locative(self, word, protect):
+        # -dA: Bakıda.
+        return self.__ending(word, "dA", 2, protect)
+
+    def __comitative(self, word, protect):
+        # -(y)lA, from ilə: ustayla, kreditlə.
+        start = self.__match(word, len(word), "lA")
+        if start is None:
+            return None
+        if (
+            word.endswith("y", 0, start)
+            and self.__vowel_before(word, start - 1)
+            and self.__leaves(start - 1, 4, protect)
+        ):
+            return start - 1
+        if self.__non_vowel_before(word, start) and self.__leaves(start, 4, protect):
+            return start
+        return None
+
+    def __genitive_after_vowel(self, word, protect):
+        # -nIn: Rusiyanın.
+        start = self.__ending(word, "nIn", 4, protect)
+        if start is not None and self.__n_buffer(word, start):
+            return start
+        return None
+
+    def __dative_after_vowel(self, word, protect):
+        # -yA: ustaya.
+        start = self.__ending(word, "yA", 4, protect)
+        if start is not None and self.__vowel_before(word, start):
+            return start
+        return None
+
+    def __accusative_after_vowel(self, word, protect):
+        # -nI: Rusiyanı.  After a consonant the accusative is a bare vowel,
+        # as the possessive is, and is taken with it.
+        start = self.__ending(word, "nI", 4, protect)
+        if start is not None and self.__n_buffer(word, start):
+            return start
+        return None
+
+    def __genitive_after_consonant(self, word, protect):
+        # -In: mühasibin.
+        start = self.__ending(word, "In", 4, protect)
+        if start is not None and self.__non_vowel_before(word, start):
+            return start
+        return None
+
+    def __dative_after_consonant(self, word, protect):
+        # -A: mühasibə.
+        return self.__one_letter_ending(word, self.__two_way_vowels, protect)
+
+    def __plural_possessive(self, word, protect):
+        # -lArI: mühasibləri.
+        return self.__ending(word, "lArI", 2, protect)
+
+    def __possessive_after_vowel(self, word, protect):
+        # The third person's -sI: köməkçisi.  The s of -şünas is its own:
+        # musiqişünası is musiqişünas + ı.
+        start = self.__ending(word, "sI", 4, protect)
+        if (
+            start is not None
+            and self.__vowel_before(word, start)
+            and not word.endswith("\u015f\xfcna", 0, start)
+        ):
+            return start
+        return None
+
+    def __possessive_after_consonant(self, word, protect):
+        # The third person's -I: mühasibi.  Not the first and second persons'
+        # endings, which nouns such as müəllim and qadın end like.
+        return self.__one_letter_ending(word, self.__four_way_vowels, protect)
+
+    def __plural(self, word, protect):
+        # -lAr: mühasiblər.
+        return self.__ending(word, "lAr", 2, protect)
+
+    def __final_vowel(self, word, protect):
+        # A final vowel that the one-letter endings cannot be told from:
+        # sürücü is sürüc, as sürücüsü, sürücülər and sürücüyə are.  A vowel
+        # that does not agree with the one before it stays: media, fizika.
+        return self.__one_letter_ending(
+            word, self.__two_way_vowels + self.__four_way_vowels, protect
+        )
 
 
 class DanishStemmer(_ScandinavianStemmer):
@@ -5929,6 +6287,13 @@ def demo():
             safe_print(
                 "\nOops, there is no stemmer for this language. "
                 + "Please try again.\n"
+            )
+            continue
+
+        if language not in udhr_corpus:
+            safe_print(
+                "\nThe UDHR corpus has no text in this language to stem. "
+                + "Please try another one.\n"
             )
             continue
 

@@ -37,6 +37,53 @@ class SnowballTest(unittest.TestCase):
         assert ar_stemmer.stem("الطالبات") == "طالب"
         assert ar_stemmer.stem("الكلمات") == "كلم"
 
+    def test_azerbaijani(self):
+        stemmer = SnowballStemmer("azerbaijani")
+
+        # One ending of each kind, from the outside in.
+        assert stemmer.stem("mühasibdir") == "mühasib"
+        assert stemmer.stem("Bakıdakı") == "bakı"
+        assert stemmer.stem("şöbəsindən") == "şöbə"
+        assert stemmer.stem("mühasibləri") == "mühasib"
+        assert stemmer.stem("ustayla") == "usta"
+        assert stemmer.stem("Rusiyanın") == "rusiya"
+        assert stemmer.stem("arasında") == "arası"
+
+        # A final vowel goes from every form, but only if it agrees with the
+        # vowel before it; and a short word keeps it.
+        assert stemmer.stem("sürücü") == "sürüc"
+        assert stemmer.stem("sürücüyə") == "sürüc"
+        assert stemmer.stem("media") == "media"
+        assert stemmer.stem("Bakı") == "bakı"
+        assert stemmer.stem("atası") == "atası"
+
+        # k and q written back, not after e, and not inside a protected word.
+        assert stemmer.stem("dəstəyi") == "dəstək"
+        assert stemmer.stem("avadanlığı") == "avadanlıq"
+        assert stemmer.stem("lisey") == "lisey"
+        assert stemmer.stem("Qarabağı") == "qarabağ"
+        assert stemmer.stem("Türkiyədə") == "türkiyə"
+
+        # Capitals are lower-cased the Azerbaijani way, and a word lower-cased
+        # the generic way (İ as i and a combining dot, I as i) gets the same
+        # stem if only its first letter was a capital.
+        assert stemmer.stem("İranda") == "iran"
+        assert stemmer.stem("i\u0307randa") == "iran"
+        assert stemmer.stem("İşığı") == "işıq"
+        assert stemmer.stem("ışığı") == "işıq"
+        assert stemmer.stem("BAKININ") == "bakı"
+
+        # A long run of combining dots is dropped in linear time.
+        assert stemmer.stem("i" + "\u0307" * 100_000 + "randa") == "iran"
+
+        # Words of one syllable and the empty string are left alone.
+        assert stemmer.stem("dar") == "dar"
+        assert stemmer.stem("") == ""
+
+        stemmer2 = SnowballStemmer("azerbaijani", ignore_stopwords=True)
+        assert stemmer.stem("ildə") == "il"
+        assert stemmer2.stem("ildə") == "ildə"
+
     def test_russian(self):
         stemmer_russian = SnowballStemmer("russian")
         assert stemmer_russian.stem("авантненькая") == "авантненьк"
