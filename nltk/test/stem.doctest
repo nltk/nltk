@@ -45,8 +45,8 @@ Unit tests for Snowball stemmer
 See which languages are supported.
 
     >>> print(" ".join(SnowballStemmer.languages))
-    arabic danish dutch english finnish french german hungarian italian
-    norwegian porter portuguese romanian russian spanish swedish
+    arabic azerbaijani danish dutch english finnish french german hungarian
+    italian norwegian porter portuguese romanian russian spanish swedish
 
 Create a new instance of a language specific subclass.
 
