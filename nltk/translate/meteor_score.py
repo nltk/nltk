@@ -440,6 +440,14 @@ def meteor_score(
     :param gamma: relative weight assigned to fragmentation penalty.
     :return: The sentence-level METEOR score.
     """
+    if isinstance(hypothesis, str):
+        raise TypeError(
+            f'"hypothesis" expects pre-tokenized hypothesis (Iterable[str]): {hypothesis}'
+        )
+
+    # Materialize once so one-shot iterators can be scored against every reference.
+    hypothesis = list(hypothesis)
+
     return max(
         single_meteor_score(
             reference,
