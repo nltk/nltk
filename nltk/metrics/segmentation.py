@@ -96,8 +96,8 @@ def windowdiff(seg1, seg2, k, boundary="1", weighted=False):
 
     if len(seg1) != len(seg2):
         raise ValueError("Segmentations have unequal length")
-    if k < 0:
-        raise ValueError("Window width k should not be negative")
+    if k < 1:
+        raise ValueError("Window width k should be positive")
     if k > len(seg1):
         raise ValueError(
             "Window width k should be smaller or equal than segmentation lengths"
@@ -254,9 +254,13 @@ def pk(ref, hyp, k=None, boundary="1"):
         # has a count of 0, which would make this an uncaught ZeroDivisionError
         # (CWE-369); treat it as a single segment (count >= 1) so the metric is
         # still computed instead of crashing.
-        k = int(round(len(ref) / (max(ref.count(boundary), 1) * 2.0)))
-    if k < 0:
-        raise ValueError("Window width k should not be negative")
+        k = max(1, int(round(len(ref) / (max(ref.count(boundary), 1) * 2.0))))
+    if k < 1:
+        raise ValueError("Window width k should be positive")
+    if k > len(ref):
+        raise ValueError(
+            "Window width k should be smaller or equal than segmentation lengths"
+        )
 
     err = 0
     # Maintain the boundary counts for the sliding window incrementally rather
