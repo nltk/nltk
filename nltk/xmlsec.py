@@ -162,7 +162,8 @@ _ATTRIBUTE_COST = 8
 # A namespace URI this long, over many distinct short names, can outrun
 # MAX_EXPANSION; a shorter one cannot (real URIs are under 64 bytes).
 _LONG_NAMESPACE = 64
-_STEP = 64 * 1024
+_STEP = 2048
+_ARMED_STEP = 512
 
 
 class StructureForbidden(ValueError):
@@ -209,6 +210,7 @@ def _screen(data, *, max_elements=None, max_attributes=None, max_token_bytes=Non
     elements = attributes = cost = fed = 0
     names = set()
     armed = False
+    declared_attrs = {}
 
     def _start(name, attrs):
         nonlocal elements, attributes, cost
@@ -248,6 +250,10 @@ def _screen(data, *, max_elements=None, max_attributes=None, max_token_bytes=Non
             parser.StartElementHandler = _start
 
     def _attlist(elname, attname, atype, default, required):
+        seen = declared_attrs.setdefault(elname, set())
+        if attname in seen:
+            return
+        seen.add(attname)
         if default is not None:
             _arm()
 
@@ -282,7 +288,8 @@ def _screen(data, *, max_elements=None, max_attributes=None, max_token_bytes=Non
             # there: an expat without reparse deferral (before 2.6) otherwise
             # completes a slightly longer token inside the next chunk unseen.
             room = max_token_bytes + 1 - (fed - mark)
-            chunk = data[offset : offset + max(1, min(_STEP, room))]
+            step = _ARMED_STEP if armed else _STEP
+            chunk = data[offset : offset + max(1, min(step, room))]
             offset += len(chunk)
             if text:
                 encoded = chunk.encode("utf-8")
