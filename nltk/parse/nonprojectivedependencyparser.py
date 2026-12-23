@@ -651,13 +651,13 @@ class NonprojectiveDependencyParser:
             possible_heads.append(heads)
 
         # Set roots to attempt
-        if len(roots) < 2:
+        analyses = []
+        if tokens and len(roots) < 2:
             if len(roots) == 0:
                 for i in range(len(tokens)):
                     roots.append(i)
 
             # Traverse lattice
-            analyses = []
             for _ in roots:
                 stack = []
                 analysis = [[] for i in range(len(possible_heads))]
@@ -713,8 +713,8 @@ class NonprojectiveDependencyParser:
         # Filter parses
         # ensure 1 root, every thing has 1 head
         for analysis in analyses:
-            if analysis.count(-1) > 1:
-                # there are several root elements!
+            if analysis.count(-1) != 1:
+                # there are several root elements, or none (a cycle)!
                 continue
 
             graph = DependencyGraph()
