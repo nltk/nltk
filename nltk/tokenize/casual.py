@@ -101,7 +101,7 @@ URLS = r"""			# Capture 1: entire matched URL
     /
   )
   (?:					# One or more:
-    [^\s()<>{}\[\]]+			# Run of non-space, non-()<>{}[]
+    [^\s()<>{}\[\]"«»“”]+		# Stop at double quotes even without following space
     |					#   or
     \([^\s()]{0,255}?\([^\s()]{1,255}\)[^\s()]{0,255}?\) # balanced parens, one level deep: (...(...)...)
     |

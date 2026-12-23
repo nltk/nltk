@@ -72,6 +72,12 @@ class TestTokenize:
         ]
         assert tokens == expected
 
+    @pytest.mark.parametrize("opening, closing", [("“", "”"), ("«", "»"), ('"', '"')])
+    def test_tweet_tokenizer_quoted_url(self, opening, closing):
+        url = "https://example.org/a,b?x=1"
+        text = f"{opening}{url}{closing}next"
+        assert TweetTokenizer().tokenize(text) == [opening, url, closing, "next"]
+
     def test_tweet_tokenizer_ellipsis_newline(self):
         """
         Ellipsis tokens must not span newlines (#1954).
