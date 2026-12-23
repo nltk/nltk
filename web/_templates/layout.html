@@ -1,0 +1,124 @@
+{#-
+Override nltk_theme/layout.html (from nltk-theme 2.0.6) to emit <html lang="...">
+(issue #4059).
+
+MIT License
+
+Copyright (c) 2017 Mika ∆
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-#}
+<!DOCTYPE html>
+<html{% if language %} lang="{{ language|e }}"{% endif %}>
+<head>
+  <meta charset="utf-8">
+  {{ metatags }}
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2D2D2D" />
+  {% block htmltitle %}
+  <title>{{ project }} :: {{ title|striptags|e }}{{ titlesuffix }}</title>
+  {% endblock %}
+
+  {%- if favicon_url %}
+  <link rel="icon" type="image/png" href="{{ pathto(favicon_url, 1) }}">
+  {% endif %}
+
+  {%- if hasdoc('genindex') %}
+  <link rel="index" title="{{ _('Index') }}" href="{{ pathto('genindex') }}"/>
+  {%- endif %}
+
+  <link rel="stylesheet" href="{{ pathto('_static/css/nltk_theme.css', 1) }}"/>
+  <link rel="stylesheet" href="{{ pathto('_static/css/custom.css', 1) }}"/>
+
+  <script type="text/javascript" id="documentation_options" data-url_root="{{ pathto('', 1) }}" src="{{ pathto('_static/documentation_options.js', 1) }}"></script>
+
+  {%- block scripts %}
+    {%- for scriptfile in script_files %}
+      <script type="text/javascript" src="{{ pathto(scriptfile, 1) }}"></script>
+    {%- endfor %}
+  {% endblock %}
+
+  <script src="https://email.tl.fortawesome.com/c/eJxNjUEOgyAQAF8jR7Kw6wIHDh7sP1Cw2mgxgmn6-3JsMqc5zEQfE8dkxOY1KKMUOI3ACFKRJpSW2AAp7ontYIaxI6i7XPJVwyeVfCQ550Os3jLrGSNOLgbdAy6s0PBk2TFNjEbsfq31LB0OnX407pJa5v2faRadwSW63mn5KuLyR9j2tgx3zecanl-55R_-jjPs"></script>
+
+  {%- block extrahead %} {% endblock %}
+</head>
+
+<body>
+  <div id="nltk-theme-container">
+    <header>
+      <div id="logo-container">
+          {% if logo %}
+          <a href="{{ pathto(master_doc) }}"><img src="{{ pathto('_static/' + logo, 1) }}"></a>
+          {% else %}
+          <h1>
+            <a href="{{ pathto(master_doc) }}">{{ project }}</a>
+          </h1>
+          {% endif %}
+      </div>
+      <div id="project-container">
+        {% if logo %}
+        <h1>{{ project }} Documentation</h1>
+        {% else %}
+        <h1>Documentation</h1>
+        {% endif %}
+      </div>
+
+      <a id="menu-toggle" class="fa fa-bars" aria-hidden="true"></a>
+
+      <script type="text/javascript">
+        $("#menu-toggle").click(function() {
+          $("#menu-toggle").toggleClass("toggled");
+          $("#side-menu-container").slideToggle(300);
+        });
+      </script>
+    </header>
+
+    <div id="content-container">
+
+      <div id="side-menu-container">
+
+        {% include "searchinput.html" %}
+
+        <div id="side-menu" role="navigation">
+          {% include "menu.html" %}
+        </div>
+
+        {% if READTHEDOCS %}
+          <div id="rtd-credit">
+            Free document hosting provided by <a href="https://readthedocs.org">Read the Docs</a>.
+          </div>
+        {% endif %}
+      </div>
+
+      <div id="main-content-container">
+        <div id="main-content" role="main">
+          {% block body %}{% endblock %}
+        </div>
+      </div>
+
+    </div>
+
+{% include "footer.html" %}
+
+{%- block footer %} {% endblock %}
+
+</div>
+
+</body>
+</html>
