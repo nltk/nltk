@@ -444,6 +444,25 @@ class ProbabilisticProduction(Production, ImmutableProbabilisticMixIn):
 #################################################################
 
 
+def _nonterminal_names(grammar):
+    names = {grammar.start().symbol()}
+    for production in grammar.productions():
+        names.add(production.lhs().symbol())
+        for symbol in production.rhs():
+            if is_nonterminal(symbol):
+                names.add(symbol.symbol())
+    return names
+
+
+def _unique_nonterminal_name(base, used_symbols):
+    if base not in used_symbols:
+        return base
+    counter = 1
+    while f"{base}{counter}" in used_symbols:
+        counter += 1
+    return f"{base}{counter}"
+
+
 class CFG:
     """
     A context-free grammar.  A grammar consists of a start state and
@@ -751,8 +770,8 @@ class CFG:
             )
 
         step1 = CFG.eliminate_start(self)
-        step2 = CFG.binarize(step1, new_token_padding)
-        step3 = CFG.remove_mixed_rules(step2, new_token_padding)
+        step2 = CFG.remove_mixed_rules(step1, new_token_padding)
+        step3 = CFG.binarize(step2, new_token_padding)
         if flexible:
             return step3
         step4 = CFG.remove_unitary_rules(step3)
@@ -810,6 +829,7 @@ class CFG:
                 A@$@B => C D
         """
         result = []
+        used_symbols = _nonterminal_names(grammar)
 
         for rule in grammar.productions():
             if len(rule.rhs()) > 2:
@@ -817,7 +837,10 @@ class CFG:
                 left_side = rule.lhs()
                 for k in range(0, len(rule.rhs()) - 2):
                     tsym = rule.rhs()[k]
-                    new_sym = Nonterminal(left_side.symbol() + padding + tsym.symbol())
+                    base = left_side.symbol() + padding + tsym.symbol()
+                    new_symbol = _unique_nonterminal_name(base, used_symbols)
+                    new_sym = Nonterminal(new_symbol)
+                    used_symbols.add(new_symbol)
                     new_production = Production(left_side, (tsym, new_sym))
                     left_side = new_sym
                     result.append(new_production)
@@ -865,6 +888,7 @@ class CFG:
         """
         result = []
         dummy_nonterms = {}
+        used_symbols = _nonterminal_names(grammar)
         for rule in grammar.productions():
             if not rule.is_lexical() or len(rule.rhs()) <= 1:
                 result.append(rule)
@@ -879,9 +903,11 @@ class CFG:
                         sanitized_term = "".join(
                             _STANDARD_NONTERM_RE.findall(item.upper())
                         )
-                        dummy_nonterm_symbol = (
-                            f"{sanitized_term}{padding}{sanitized_term}"
+                        base = f"{sanitized_term}{padding}{sanitized_term}"
+                        dummy_nonterm_symbol = _unique_nonterminal_name(
+                            base, used_symbols
                         )
+                        used_symbols.add(dummy_nonterm_symbol)
                         dummy_nonterms[item] = Nonterminal(dummy_nonterm_symbol)
 
                     new_rhs.append(dummy_nonterms[item])
