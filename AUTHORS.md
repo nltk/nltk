@@ -138,6 +138,7 @@
 - David Nemeskey
 - Eric Nichols
 - Joel Nothman
+- Jose Fernando Munguia Zertuche
 - Alireza Nourian
 - Alexander Oleynikov
 - Pierpaolo Pantone
