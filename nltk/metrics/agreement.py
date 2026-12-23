@@ -428,7 +428,7 @@ class AnnotationTask:
             sanitize_terminal(cB),
             De,
         )
-        Do = self.Do_Kw_pairwise(cA, cB)
+        Do = self.Do_Kw_pairwise(cA, cB, max_distance)
         ret = 1.0 - (Do / De)
         return ret
 
