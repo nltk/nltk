@@ -1,5 +1,6 @@
 import unittest
 
+from nltk.collocations import TrigramCollocationFinder
 from nltk.metrics import (
     BigramAssocMeasures,
     QuadgramAssocMeasures,
@@ -9,6 +10,7 @@ from nltk.metrics import (
 ## Test the likelihood ratio metric
 
 _DELTA = 1e-8
+_NEGATIVE_COUNTS = "contingency table contains negative counts"
 
 
 class TestLikelihoodRatio(unittest.TestCase):
@@ -21,8 +23,9 @@ class TestLikelihoodRatio(unittest.TestCase):
         self.assertAlmostEqual(
             BigramAssocMeasures.likelihood_ratio(1, (1, 1), 1), 0.0, delta=_DELTA
         )
-        self.assertRaises(
+        self.assertRaisesRegex(
             ValueError,
+            _NEGATIVE_COUNTS,
             BigramAssocMeasures.likelihood_ratio,
             *(0, (2, 2), 2),
         )
@@ -38,8 +41,9 @@ class TestLikelihoodRatio(unittest.TestCase):
             0.0,
             delta=_DELTA,
         )
-        self.assertRaises(
+        self.assertRaisesRegex(
             ValueError,
+            _NEGATIVE_COUNTS,
             TrigramAssocMeasures.likelihood_ratio,
             *(1, (1, 1, 2), (1, 1, 2), 2),
         )
@@ -59,8 +63,46 @@ class TestLikelihoodRatio(unittest.TestCase):
             0.0,
             delta=_DELTA,
         )
-        self.assertRaises(
+        self.assertRaisesRegex(
             ValueError,
+            _NEGATIVE_COUNTS,
             QuadgramAssocMeasures.likelihood_ratio,
             *(1, (1, 1, 1, 1), (1, 1, 1, 1, 1, 2), (1, 1, 1, 1), 1),
         )
+
+
+class TestNegativeContingency(unittest.TestCase):
+    def test_other_measures(self):
+        cases = [
+            (
+                BigramAssocMeasures,
+                (0, (2, 2), 2),
+                ["chi_sq", "fisher", "jaccard", "phi_sq"],
+            ),
+            (
+                TrigramAssocMeasures,
+                (1, (1, 1, 2), (1, 1, 2), 2),
+                ["chi_sq", "jaccard"],
+            ),
+            (
+                QuadgramAssocMeasures,
+                (1, (1, 1, 1, 1), (1, 1, 1, 1, 1, 2), (1, 1, 1, 1), 1),
+                ["chi_sq", "jaccard"],
+            ),
+        ]
+        for measures, marginals, names in cases:
+            for name in names:
+                with self.subTest(measures=measures.__name__, measure=name):
+                    with self.assertRaisesRegex(ValueError, _NEGATIVE_COUNTS):
+                        getattr(measures, name)(*marginals)
+
+    def test_trigram_finder_small_sample(self):
+        finder = TrigramCollocationFinder.from_words(["borrower"] * 6 + ["page"])
+        finder.apply_freq_filter(3)
+        for measure in [
+            TrigramAssocMeasures.likelihood_ratio,
+            TrigramAssocMeasures.chi_sq,
+        ]:
+            with self.subTest(measure=measure.__name__):
+                with self.assertRaisesRegex(ValueError, _NEGATIVE_COUNTS):
+                    finder.nbest(measure, 8)

@@ -22,6 +22,18 @@ _product = lambda s: reduce(lambda x, y: x * y, s)
 
 _SMALL = 1e-20
 
+
+def _nonnegative(contingency):
+    """Returns the contingency table, after checking that no count is negative."""
+    if any(count < 0 for count in contingency):
+        raise ValueError(
+            "The contingency table contains negative counts. "
+            "Check the marginal counts; very small samples can make "
+            "collocation approximations invalid."
+        )
+    return contingency
+
+
 try:
     from scipy.stats import fisher_exact
 except ImportError:
@@ -115,6 +127,8 @@ class NgramAssocMeasures(metaclass=ABCMeta):
     def chi_sq(cls, *marginals):
         """Scores ngrams using Pearson's chi-square as in Manning and Schutze
         5.3.3.
+
+        :raises ValueError: If the contingency table contains negative counts.
         """
         cont = cls._contingency(*marginals)
         exps = cls._expected_values(cont)
@@ -141,7 +155,10 @@ class NgramAssocMeasures(metaclass=ABCMeta):
 
     @classmethod
     def likelihood_ratio(cls, *marginals):
-        """Scores ngrams using likelihood ratios as in Manning and Schutze 5.3.4."""
+        """Scores ngrams using likelihood ratios as in Manning and Schutze 5.3.4.
+
+        :raises ValueError: If the contingency table contains negative counts.
+        """
         cont = cls._contingency(*marginals)
         return 2 * sum(
             obs * _ln(obs / (exp + _SMALL) + _SMALL)
@@ -156,7 +173,10 @@ class NgramAssocMeasures(metaclass=ABCMeta):
 
     @classmethod
     def jaccard(cls, *marginals):
-        """Scores ngrams using the Jaccard index."""
+        """Scores ngrams using the Jaccard index.
+
+        :raises ValueError: If the contingency table contains negative counts.
+        """
         cont = cls._contingency(*marginals)
         return cont[0] / sum(cont[:-1])
 
@@ -197,7 +217,7 @@ class BigramAssocMeasures(NgramAssocMeasures):
         (n_ix, n_xi) = n_ix_xi_tuple
         n_oi = n_xi - n_ii
         n_io = n_ix - n_ii
-        return (n_ii, n_oi, n_io, n_xx - n_ii - n_oi - n_io)
+        return _nonnegative((n_ii, n_oi, n_io, n_xx - n_ii - n_oi - n_io))
 
     @staticmethod
     def _marginals(n_ii, n_oi, n_io, n_oo):
@@ -216,6 +236,8 @@ class BigramAssocMeasures(NgramAssocMeasures):
     def phi_sq(cls, *marginals):
         """Scores bigrams using phi-square, the square of the Pearson correlation
         coefficient.
+
+        :raises ValueError: If the contingency table contains negative counts.
         """
         n_ii, n_io, n_oi, n_oo = cls._contingency(*marginals)
 
@@ -227,6 +249,8 @@ class BigramAssocMeasures(NgramAssocMeasures):
     def chi_sq(cls, n_ii, n_ix_xi_tuple, n_xx):
         """Scores bigrams using chi-square, i.e. phi-sq multiplied by the number
         of bigrams, as in Manning and Schutze 5.3.3.
+
+        :raises ValueError: If the contingency table contains negative counts.
         """
         (n_ix, n_xi) = n_ix_xi_tuple
         return n_xx * cls.phi_sq(n_ii, (n_ix, n_xi), n_xx)
@@ -236,6 +260,8 @@ class BigramAssocMeasures(NgramAssocMeasures):
         """Scores bigrams using Fisher's Exact Test (Pedersen 1996).  Less
         sensitive to small counts than PMI or Chi Sq, but also more expensive
         to compute. Requires scipy.
+
+        :raises ValueError: If the contingency table contains negative counts.
         """
 
         n_ii, n_io, n_oi, n_oo = cls._contingency(*marginals)
@@ -289,7 +315,7 @@ class TrigramAssocMeasures(NgramAssocMeasures):
         n_ioo = n_ixx - n_iii - n_ioi - n_iio
         n_ooo = n_xxx - n_iii - n_oii - n_ioi - n_iio - n_ooi - n_oio - n_ioo
 
-        return (n_iii, n_oii, n_ioi, n_ooi, n_iio, n_oio, n_ioo, n_ooo)
+        return _nonnegative((n_iii, n_oii, n_ioi, n_ooi, n_iio, n_oio, n_ioo, n_ooo))
 
     @staticmethod
     def _marginals(*contingency):
@@ -374,7 +400,7 @@ class QuadgramAssocMeasures(NgramAssocMeasures):
             - n_iooo
         )
 
-        return (
+        contingency = (
             n_iiii,
             n_oiii,
             n_ioii,
@@ -392,6 +418,7 @@ class QuadgramAssocMeasures(NgramAssocMeasures):
             n_iooo,
             n_oooo,
         )
+        return _nonnegative(contingency)
 
     @staticmethod
     def _marginals(*contingency):
