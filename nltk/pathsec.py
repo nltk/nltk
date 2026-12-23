@@ -2713,7 +2713,8 @@ def make_private_dir(parent, prefix="nltk_", context="pathsec.make_private_dir")
 
 def unlink(path, context="pathsec.unlink"):
     """Remove the name *path* inside an allowed root without following it: a
-    link is removed as a link, a directory is refused, a missing name is fine."""
+    link (on Windows a directory junction too) is removed as a link, a
+    directory is refused, a missing name is fine."""
     text = _checked_path_text(path, context)
     _reject_bad_name_syntax(text, context, error=PermissionError)
     validate_path(os.path.dirname(os.path.abspath(text)) or os.curdir, context=context)
@@ -2721,7 +2722,7 @@ def unlink(path, context="pathsec.unlink"):
         st = os.lstat(text)
     except FileNotFoundError:
         return
-    if stat.S_ISDIR(st.st_mode):
+    if stat.S_ISDIR(st.st_mode) and not _is_junction(st):
         raise PermissionError(
             f"Security Violation [{context}]: {text!r} is a directory, not a name to unlink"
         )
@@ -2761,43 +2762,29 @@ def replace(src, dst, context="pathsec.replace"):
 
 
 def remove_tree(path, context="pathsec.remove_tree", ignore_errors=False):
-    """Remove the directory *path* and its contents, inside an allowed root,
-    without following any link: a link planted inside is removed as a link, so
-    a deletion can never be redirected outside the tree (CWE-59).
+    """Remove the directory *path* and its contents, inside an allowed root.
+    A link planted inside is removed as a link rather than followed, so the
+    deletion is not redirected outside the tree through it (CWE-59). On Windows
+    a directory junction counts as a link, although ``lstat`` reports it as a
+    directory and ``os.path.islink`` as no link.
 
-    Where :func:`shutil.rmtree` is descriptor based (``avoids_symlink_attacks``)
-    it does the removal, so a subdirectory swapped for a link between the
-    listing and the descent is not followed either; elsewhere the tree is
-    walked bottom-up by name without following links. *ignore_errors* keeps a
-    cleanup from masking the error it runs after: removal failures are
-    swallowed, the security refusals above never are.
+    :func:`shutil.rmtree` does the removal. It does not descend into a symlink
+    it lists, nor on Windows into a junction (Python 3.8+), and removes either
+    by name. Where it is descriptor based (``avoids_symlink_attacks``), a
+    subdirectory swapped for a link between the listing and the descent is not
+    followed either. Where it is not (Windows), that swap can still race the
+    removal. *ignore_errors* keeps a cleanup from masking the error it runs
+    after: removal failures are swallowed, the refusals above are not.
     """
     text = _checked_path_text(path, context)
     _reject_bad_name_syntax(text, context, error=PermissionError)
     validate_path(text, context=context)
     st = os.lstat(text)
-    if stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode):
+    if stat.S_ISLNK(st.st_mode) or _is_junction(st) or not stat.S_ISDIR(st.st_mode):
         raise PermissionError(
             f"Security Violation [{context}]: {text!r} is not a directory to remove"
         )
-    if shutil.rmtree.avoids_symlink_attacks:
-        shutil.rmtree(text, ignore_errors=ignore_errors)
-        return
-
-    def _remove(op, target):
-        try:
-            op(target)
-        except OSError:
-            if not ignore_errors:
-                raise
-
-    for root, dirs, files in os.walk(text, topdown=False, followlinks=False):
-        for name in files:
-            _remove(os.unlink, os.path.join(root, name))
-        for name in dirs:
-            entry = os.path.join(root, name)
-            _remove(os.unlink if os.path.islink(entry) else os.rmdir, entry)
-    _remove(os.rmdir, text)
+    shutil.rmtree(text, ignore_errors=ignore_errors)
 
 
 def ensure_private_dir(path, mode=0o700, context="pathsec.ensure_private_dir"):

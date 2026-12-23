@@ -49,40 +49,86 @@ def test_remove_tree_refuses_a_tree_outside_the_root(pathsec_sandbox):
     assert (target / "a" / "b" / "leaf.txt").exists()
 
 
-@pytest.mark.skipif(not POSIX, reason="symlinks")
-def test_remove_tree_never_follows_a_link_inside_the_tree(pathsec_sandbox):
+# A directory link: a symlink on POSIX, an NTFS junction on Windows. A junction
+# needs no privilege, lstat reports it as a directory and os.path.islink() as
+# no link, so only its reparse tag tells it apart (pathsec._is_junction).
+DIR_LINKS = [
+    pytest.param("symlink", marks=pytest.mark.skipif(not POSIX, reason="symlinks")),
+    pytest.param(
+        "junction", marks=pytest.mark.skipif(os.name != "nt", reason="NTFS junctions")
+    ),
+]
+
+
+def _link_dir(kind, target, link):
+    if kind == "junction":
+        import _winapi
+
+        _winapi.CreateJunction(str(target), str(link))
+    else:
+        os.symlink(str(target), str(link))
+
+
+def _is_dir_link(path):
+    return os.path.islink(path) or pathsec._is_junction(os.lstat(path))
+
+
+@pytest.mark.parametrize("kind", DIR_LINKS)
+def test_remove_tree_never_follows_a_link_inside_the_tree(pathsec_sandbox, kind):
     """A link planted inside the tree, pointing outside, is removed as a link;
     the target it points at keeps every file."""
     root, outside = pathsec_sandbox
     victim = _tree(outside / "victim")
     target = _tree(root / "tree")
-    os.symlink(str(victim), str(target / "a" / "escape"))
+    _link_dir(kind, victim, target / "a" / "escape")
     pathsec.remove_tree(str(target), context="test")
     assert not target.exists()
     assert (victim / "a" / "b" / "leaf.txt").read_text() == "leaf"
 
 
-@pytest.mark.skipif(not POSIX, reason="symlinks")
-def test_remove_tree_refuses_a_link_standing_as_the_tree(pathsec_sandbox):
+@pytest.mark.parametrize("kind", DIR_LINKS)
+def test_remove_tree_refuses_a_link_standing_as_the_tree(pathsec_sandbox, kind):
     """The root itself being a link is refused outright, whatever
     ``ignore_errors`` says: the security refusals are never swallowed."""
     root, outside = pathsec_sandbox
     victim = _tree(outside / "victim")
     link = root / "tree"
-    os.symlink(str(victim), str(link))
+    _link_dir(kind, victim, link)
     for ignore in (False, True):
         with pytest.raises(PermissionError, match="Security Violation"):
             pathsec.remove_tree(str(link), context="test", ignore_errors=ignore)
-    assert os.path.islink(link) and (victim / "top.txt").exists()
+    assert _is_dir_link(link) and (victim / "top.txt").exists()
     # a link to a directory INSIDE the root passes containment and is refused
     # by the not-a-link check itself
     inside = _tree(root / "inside")
     link2 = root / "tree2"
-    os.symlink(str(inside), str(link2))
+    _link_dir(kind, inside, link2)
     for ignore in (False, True):
         with pytest.raises(PermissionError, match="not a directory to remove"):
             pathsec.remove_tree(str(link2), context="test", ignore_errors=ignore)
-    assert os.path.islink(link2) and (inside / "top.txt").exists()
+    assert _is_dir_link(link2) and (inside / "top.txt").exists()
+
+
+@pytest.mark.parametrize("kind", DIR_LINKS)
+def test_unlink_removes_a_directory_link_as_a_link(pathsec_sandbox, kind):
+    """pathsec.unlink removes a directory link by name (the downloader clears a
+    junction standing as a package directory this way); its target is kept."""
+    root, outside = pathsec_sandbox
+    victim = _tree(outside / "victim")
+    link = root / "link"
+    _link_dir(kind, victim, link)
+    pathsec.unlink(str(link), context="test")
+    assert not os.path.lexists(link)
+    assert (victim / "a" / "b" / "leaf.txt").read_text() == "leaf"
+
+
+def test_unlink_refuses_a_plain_directory(pathsec_sandbox):
+    """A real directory (no reparse tag) is not a name to unlink: refused, kept."""
+    root, outside = pathsec_sandbox
+    target = _tree(root / "dir")
+    with pytest.raises(PermissionError, match="is a directory"):
+        pathsec.unlink(str(target), context="test")
+    assert (target / "a" / "b" / "leaf.txt").read_text() == "leaf"
 
 
 def test_remove_tree_refuses_a_plain_file(pathsec_sandbox):

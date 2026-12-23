@@ -412,3 +412,47 @@ class TestDownloaderAtomic(unittest.TestCase):
         urlopen_mock.assert_not_called()
         self.assertTrue(os.path.exists(extracted_file))
         self.assertEqual(dl.status(self.pkg, self.test_dir), dl.INSTALLED)
+
+    @unittest.skipUnless(os.name == "nt", "NTFS junctions")
+    def test_stale_cleanup_removes_a_junction_by_name(self):
+        """A junction planted in an installed package, or standing as its
+        directory, makes the package STALE. The cleanup before the reinstall
+        removes the junction by name and leaves what it points at in place."""
+        import _winapi
+
+        unzipdir = os.path.join(self.test_dir, "corpora", "abc")
+        # inside an allowed root, so a junction to it passes containment
+        inside = os.path.join(self.source_dir, "victim")
+        outside = tempfile.mkdtemp()
+        try:
+            for victim in (inside, outside):
+                os.makedirs(victim, exist_ok=True)
+                for name in ("a.txt", "b.txt"):
+                    with open(os.path.join(victim, name), "w") as f:
+                        f.write("keep")
+            cases = [
+                ("nested", outside, os.path.join(unzipdir, "escape")),
+                ("top-level", inside, unzipdir),
+            ]
+            for case, victim, link in cases:
+                with self.subTest(case):
+                    self.assertTrue(
+                        Downloader(download_dir=self.test_dir).download(
+                            self.pkg, quiet=True
+                        )
+                    )
+                    if link == unzipdir:
+                        shutil.rmtree(unzipdir)
+                    _winapi.CreateJunction(victim, link)
+                    dl = Downloader(download_dir=self.test_dir)
+                    self.assertEqual(dl.status(self.pkg), dl.STALE)
+
+                    self.assertTrue(dl.download(self.pkg, quiet=True))
+
+                    self.assertEqual(sorted(os.listdir(victim)), ["a.txt", "b.txt"])
+                    self.assertFalse(pathsec._is_junction(os.lstat(unzipdir)))
+                    self.assertFalse(os.path.lexists(os.path.join(unzipdir, "escape")))
+                    dl = Downloader(download_dir=self.test_dir)
+                    self.assertEqual(dl.status(self.pkg), dl.INSTALLED)
+        finally:
+            shutil.rmtree(outside, ignore_errors=True)

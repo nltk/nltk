@@ -1174,14 +1174,19 @@ class Downloader:
                 pass
 
         def _safe_rmtree(path):
-            # A link, file or special entry standing where the package
-            # directory belongs is stale state: removed by name, never followed
-            # (CWE-59 / CWE-22), so the extraction that follows has its
-            # directory instead of failing on ENOTDIR. A directory goes through
-            # pathsec.remove_tree, which never follows a link inside it either.
-            if os.path.islink(path) or not os.path.isdir(path):
-                if os.path.lexists(path):
-                    _safe_remove(path)
+            # A link, junction, file or special entry standing where the
+            # package directory belongs is stale state: it is removed by name
+            # rather than followed (CWE-59 / CWE-22), so the extraction that
+            # follows has its directory instead of failing on ENOTDIR. lstat
+            # reports a Windows junction as a directory, so its reparse tag is
+            # checked too. A directory goes through pathsec.remove_tree, which
+            # removes the links it finds inside by name as well.
+            try:
+                st = os.lstat(path)
+            except OSError:
+                return
+            if not stat.S_ISDIR(st.st_mode) or pathsec._is_junction(st):
+                _safe_remove(path)
                 return
             try:
                 pathsec.remove_tree(
