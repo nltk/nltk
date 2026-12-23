@@ -41,6 +41,7 @@ from operator import itemgetter
 from nltk import redos
 from nltk.corpus.reader import CorpusReader
 from nltk.internals import deprecated
+from nltk.pathsec import open as pathsec_open
 from nltk.probability import FreqDist
 from nltk.tag import map_tag
 from nltk.termsec import safe_print, sanitize_terminal
@@ -2484,6 +2485,210 @@ class WordNetCorpusReader(CorpusReader):
             edges = edges.union(edge_closure(ss, rel, maxdepth, verbose))
         dot_string = edges2dot(sorted(list(edges)), shapes=shapes, attr=attr)
         return dot_string
+
+    # =========================================================================
+    # 1. ADDITIONS TO THE WordNetCorpusReader CLASS
+    # =========================================================================
+
+    def get_direct_counts(self):
+        """
+        Parses cntlist.rev to generate a dictionary of raw, unpropagated base counts
+        mapped directly to noun and verb synsets.
+        """
+        direct_counts = {NOUN: {}, VERB: {}}
+        try:
+            with self.open("cntlist.rev") as stream:
+                for line in stream:
+                    if isinstance(line, bytes):
+                        line = line.decode("utf-8")
+                    parts = line.strip().split()
+                    if len(parts) < 3:
+                        continue
+                    try:
+                        count = int(parts[2])
+                        synset = self.lemma_from_key(parts[0]).synset()
+                    except (ValueError, WordNetError):
+                        continue
+                    p = synset.pos()
+                    if p in direct_counts:
+                        direct_counts[p][synset] = (
+                            direct_counts[p].get(synset, 0) + count
+                        )
+        except OSError:
+            raise WordNetError("cntlist.rev file not found.")
+
+        return direct_counts
+
+    def get_unit_counts(self, lang="eng"):
+        """
+        Generates a dictionary of uniform unit base counts (1) mapped directly to
+        noun and verb synsets lexicalized in ``lang``, for computing intrinsic
+        Information Content.
+        """
+        return {
+            p: dict.fromkeys(self.all_synsets(p, lang=lang), 1) for p in (NOUN, VERB)
+        }
+
+    def compute_ic_set(self, direct_counts=None, smoothing=0, accumulate=0):
+        """
+        Dynamically computes Information Content (IC) frequencies for noun and verb
+        taxonomies using strict set-theoretic closures. This prevents double-counting
+        in multi-inheritance DAG structures.
+
+        The virtual root entry ``ic[p][0]`` sums the root synset frequencies
+        (matching ``compute_ic_legacy()`` and ``WordNetICCorpusReader.ic()``) so
+        that root probabilities sum to 1 and exported ``.dat`` files roundtrip
+        without shifting IC scores. Synsets with no ancestor root (e.g., rootless
+        cycles) are still scored but are excluded from ``ic[p][0]``.
+
+        :param direct_counts: Optional dict mapping ``"n"`` and ``"v"`` to synset
+                              frequency dicts. If None, relies on get_direct_counts()
+                              to parse cntlist.rev.
+        :param smoothing: Integer smoothing added to cumulative counts after propagation (default: 0).
+        :param accumulate: Integer pseudo-count added to each synset before propagation (default: 0).
+        :return: An IC dictionary compatible with NLTK's similarity metrics.
+        """
+        if direct_counts is None:
+            direct_counts = self.get_direct_counts()
+
+        ic_dict = {}
+        hypo = lambda s: s._narrower()
+        for p in (NOUN, VERB):
+            counts = direct_counts.get(p, {})
+            pos_ic = {0: 0}
+            for ss in self.all_synsets(p):
+                desc = set(_bfs(ss, hypo))
+                freq = int(
+                    sum(counts.get(d, 0) for d in desc)
+                    + accumulate * len(desc)
+                    + smoothing
+                )
+                pos_ic[ss.offset()] = freq
+                if not ss._broader():
+                    pos_ic[0] += freq
+            ic_dict[p] = pos_ic
+        return ic_dict
+
+    def compute_ic_legacy(self, direct_counts=None, smoothing=0, accumulate=0):
+        """
+        Generates legacy Information Content (IC) frequencies for noun and verb
+        taxonomies by applying recursive path-summation across multi-inheritance DAG paths.
+
+        Emits a UserWarning and returns 0 for back-edges if a cycle is detected.
+        Because back-edge truncation breaks the cycle arbitrarily, subtotals on
+        cyclic components depend on traversal order.
+
+        :param direct_counts: Optional dict mapping ``"n"`` and ``"v"`` to synset
+                              frequency dicts. If None, relies on get_direct_counts()
+                              to parse cntlist.rev.
+        :param smoothing: Integer smoothing added to cumulative counts after propagation (default: 0).
+        :param accumulate: Integer pseudo-count added to each synset before propagation (default: 0).
+        :return: An IC dictionary compatible with NLTK's similarity metrics.
+        """
+        if direct_counts is None:
+            direct_counts = self.get_direct_counts()
+
+        ic = {}
+        for p in (NOUN, VERB):
+            counts = direct_counts.get(p, {})
+            synsets = sorted(self.all_synsets(p), key=lambda s: s.offset())
+            memo = {}
+            visiting = set()
+            warned = set()
+
+            def legacy_freq(ss):
+                if ss in memo:
+                    return memo[ss]
+                if ss in visiting:
+                    if ss not in warned:
+                        warned.add(ss)
+                        warnings.warn(
+                            f"Cycle detected at {sanitize_terminal(ss.name())} "
+                            "while computing legacy IC frequencies; returning 0 "
+                            "for back-edge (subtotals may depend on traversal order).",
+                            UserWarning,
+                        )
+                    return 0
+                visiting.add(ss)
+                freq = (
+                    counts.get(ss, 0)
+                    + accumulate
+                    + sum(legacy_freq(hypo) for hypo in ss._narrower())
+                )
+                visiting.remove(ss)
+                memo[ss] = freq
+                return freq
+
+            pos_ic = {0: 0}
+            for ss in synsets:
+                freq = legacy_freq(ss) + smoothing
+                pos_ic[ss.offset()] = freq
+                if not ss._broader():
+                    pos_ic[0] += freq
+
+            ic[p] = pos_ic
+
+        return ic
+
+    def export_ic_dat(self, ic_dict, filepath, wn_version=None):
+        """
+        Exports a computed IC dictionary to the standard NLTK wordnet_ic .dat format,
+        allowing it to be used as a drop-in replacement in nltk_data/corpora/wordnet_ic.
+
+        :param ic_dict: The IC dictionary returned by ``compute_ic_set()`` or
+                        ``compute_ic_legacy()``.
+        :param filepath: Path to save the .dat file.
+        :param wn_version: WordNet version string for the header.
+        """
+        wn_version = wn_version or self.get_version()
+        # Explicitly pass required_root=None so pathsec allows deliberate user-specified paths.
+        with pathsec_open(filepath, "w", encoding="utf-8", required_root=None) as f:
+            f.write(f"wnver::{wn_version}\n")
+            for p, offset_dict in ic_dict.items():
+                for offset, freq in sorted(offset_dict.items()):
+                    clean_offset = int(offset)
+                    if clean_offset == 0:
+                        # Omit virtual root; WordNetICCorpusReader reconstructs it on load
+                        continue
+                    ss = self.synset_from_pos_and_offset(p, clean_offset)
+                    root_flag = "" if ss._broader() else " ROOT"
+                    f.write(f"{clean_offset}{p} {freq}{root_flag}\n")
+
+
+# =========================================================================
+# 2. MODULE-LEVEL SIMILARITY ADDITION
+# =========================================================================
+
+
+def lcs_ic(synset1, synset2, ic):
+    """
+    Finds the Lowest Common Subsumer (LCS) node and its Information Content (IC) score.
+    Unlike legacy similarity metrics that obscure the topological routing, this
+    transparently returns the exact node where the two concepts intersect.
+
+    Only noun and verb synsets are supported; raises ``WordNetError`` otherwise.
+
+    :param synset1: The first Synset.
+    :param synset2: The second Synset.
+    :param ic: An Information Content dictionary.
+    :return: A tuple (LCS_Synset, IC_value). Returns (None, 0.0) if no intersection exists.
+    """
+    for ss in (synset1, synset2):
+        if ss.pos() not in (NOUN, VERB):
+            raise WordNetError(
+                f"Information content is only supported for nouns and verbs, not {ss.pos()!r}."
+            )
+
+    # Pairs provide a second term, that breaks evt. ties when sorting:
+    hypernyms = [
+        (ic[s.pos()].get(s.offset(), 0), s) for s in synset1.common_hypernyms(synset2)
+    ]
+    if not hypernyms:
+        return None, 0.0
+
+    # We only need to calculate the IC of the node with lowest frequency:
+    lcs_node = min(hypernyms)[1]
+    return lcs_node, information_content(lcs_node, ic)
 
 
 ######################################################################
