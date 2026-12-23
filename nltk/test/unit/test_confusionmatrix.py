@@ -39,6 +39,22 @@ def test_public_api_preserved():
     assert "(row = reference; col = test)" in cm.pretty_format()
 
 
+def test_evaluate_integer_labels():
+    cm = ConfusionMatrix([1, 1000, 1000], [1, 1, 1000])
+    assert cm.evaluate(sort_by_count=True) == (
+        " Tag | Prec.  | Recall | F-measure\n"
+        "-----+--------+--------+-----------\n"
+        "1000 | 1.0000 | 0.5000 | 0.6667\n"
+        "   1 | 0.5000 | 1.0000 | 0.6667\n"
+    )
+
+
+def test_evaluate_boolean_labels():
+    cm = ConfusionMatrix([True, False], [True, False])
+    expected = ConfusionMatrix(["True", "False"], ["True", "False"])
+    assert cm.evaluate() == expected.evaluate()
+
+
 # A dense matrix at this size costs ~200 MB (V**2 cells); the sparse map costs a
 # few MB. The threshold separates the two without attempting a multi-GB
 # allocation when regressed.

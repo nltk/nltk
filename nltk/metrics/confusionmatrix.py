@@ -365,7 +365,7 @@ class ConfusionMatrix:
         if truncate:
             tags = tags[:truncate]
 
-        tag_column_len = max(max(len(tag) for tag in tags), 3)
+        tag_column_len = max(max(len(str(tag)) for tag in tags), 3)
 
         # Construct the header
         s = (
@@ -376,7 +376,7 @@ class ConfusionMatrix:
         # Construct the body
         for tag in tags:
             s += (
-                f"{tag:>{tag_column_len}} | "
+                f"{tag!s:>{tag_column_len}} | "
                 f"{self.precision(tag):<6.4f} | "
                 f"{self.recall(tag):<6.4f} | "
                 f"{self.f_measure(tag, alpha=alpha):.4f}\n"
