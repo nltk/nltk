@@ -67,9 +67,9 @@ def test_error_handling():
 
 def test_negative_window_width_rejected():
     """A negative window width fails fast instead of raising IndexError mid-loop."""
-    with pytest.raises(ValueError, match="Window width k should not be negative"):
+    with pytest.raises(ValueError, match="Window width k should be positive"):
         windowdiff("0000", "0000", -1)
-    with pytest.raises(ValueError, match="Window width k should not be negative"):
+    with pytest.raises(ValueError, match="Window width k should be positive"):
         pk("0000", "0000", -1)
 
 
@@ -234,3 +234,23 @@ def test_pk_default_window_unchanged_for_segmented_reference():
     default_score = pk(ref, hyp)
     assert default_score != 0.0  # non-trivial case: a changed window would differ
     assert default_score == pk(ref, hyp, k)
+
+
+def test_pk_default_window_is_at_least_one():
+    # A reference made only of boundaries derives k=0 from the historical
+    # formula, which made every window empty and scored opposite
+    # segmentations as a perfect 0.0.
+    assert pk("1111", "0000") == 1.0
+    assert pk("1111", "1111") == 0.0
+
+
+def test_segmentation_window_width_must_be_within_segmentation():
+    with pytest.raises(ValueError, match="Window width k should be positive"):
+        windowdiff("1111", "0000", 0)
+    with pytest.raises(ValueError, match="Window width k should be positive"):
+        pk("1111", "0000", 0)
+    with pytest.raises(
+        ValueError,
+        match="Window width k should be smaller or equal than segmentation lengths",
+    ):
+        pk("000", "111", 4)
