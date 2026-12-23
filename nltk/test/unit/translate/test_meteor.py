@@ -113,3 +113,11 @@ def test_meteor_on_disjoint_text_is_linear_time():
     except queue.Empty:
         raise AssertionError("METEOR worker produced no result")
     assert status == "ok", f"worker raised: {detail}"
+
+
+def test_meteor_score_with_one_shot_hypothesis_iterator():
+    tokens = ["alpha", "beta"]
+    references = [tokens + ["extra"], tokens]
+    expected = meteor_score(references, tokens)
+    assert meteor_score(references, (word for word in tokens)) == expected
+    assert meteor_score(reversed(references), (word for word in tokens)) == expected
