@@ -4,7 +4,7 @@
 
 NLTK -- the Natural Language Toolkit -- is a suite of open source Python
 modules, data sets, and tutorials supporting research and development in Natural
-Language Processing. NLTK requires Python version from 3.11 up to the latest 3.15.
+Language Processing. NLTK requires Python versions from 3.11 up to the latest 3.15.
 
 For documentation, please visit [nltk.org](https://www.nltk.org/).
 
@@ -27,7 +27,7 @@ to the project via PayPal, using the link on the NLTK homepage.
 
 If you publish work that uses NLTK, please cite the NLTK book, as follows:
 
-    Bird, Steven, Edward Loper and Ewan Klein (2009).
+    Bird, Steven, Edward Loper, and Ewan Klein (2009).
     Natural Language Processing with Python.  O'Reilly Media Inc.
 
 
