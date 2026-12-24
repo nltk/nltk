@@ -258,9 +258,10 @@ def binary_distance(label1, label2):
 
 def jaccard_distance(label1, label2):
     """Distance metric comparing set-similarity."""
-    return (len(label1.union(label2)) - len(label1.intersection(label2))) / len(
-        label1.union(label2)
-    )
+    len_union = len(label1.union(label2))
+    if len_union == 0:
+        return 0.0
+    return (len_union - len(label1.intersection(label2))) / len_union
 
 
 def masi_distance(label1, label2):
@@ -277,6 +278,8 @@ def masi_distance(label1, label2):
 
     len_intersection = len(label1.intersection(label2))
     len_union = len(label1.union(label2))
+    if len_union == 0:
+        return 0.0
     len_label1 = len(label1)
     len_label2 = len(label2)
     if len_label1 == len_label2 and len_label1 == len_intersection:
@@ -315,8 +318,8 @@ def presence(label):
 
 
 def fractional_presence(label):
-    return (
-        lambda x, y: abs((1.0 / len(x)) - (1.0 / len(y))) * (label in x and label in y)
+    return lambda x, y: (
+        abs((1.0 / len(x)) - (1.0 / len(y))) * (label in x and label in y)
         or 0.0 * (label not in x and label not in y)
         or abs(1.0 / len(x)) * (label in x and label not in y)
         or (1.0 / len(y)) * (label not in x and label in y)

@@ -136,8 +136,8 @@ class MyServerHandler(BaseHTTPRequestHandler):
                 word = "* Database Info *"
                 if os.path.isfile(usp):
                     with open(
-                        usp
-                    ) as infile:  # sandboxed-open ok: fixed db-info filename (exact-string gated)
+                        usp  # sandboxed-open ok: fixed db-info filename (exact-string gated)
+                    ) as infile:
                         page = infile.read()
                 else:
                     page = (
@@ -908,8 +908,6 @@ def get_static_page_by_path(path):
         return get_static_upper_page(True)
     elif path == "web_help.html":
         return get_static_web_help_page()
-    elif path == "wx_help.html":
-        return get_static_wx_help_page()
     raise FileNotFoundError()
 
 

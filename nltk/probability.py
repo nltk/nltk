@@ -140,6 +140,27 @@ class FreqDist(Counter):
         self._N = None
         super().update(*args, **kwargs)
 
+    def pop(self, /, *args):
+        """
+        Override ``Counter.pop()`` to invalidate the cached N.
+        """
+        self._N = None
+        return super().pop(*args)
+
+    def popitem(self, /):
+        """
+        Override ``Counter.popitem()`` to invalidate the cached N.
+        """
+        self._N = None
+        return super().popitem()
+
+    def clear(self, /):
+        """
+        Override ``Counter.clear()`` to invalidate the cached N.
+        """
+        self._N = None
+        return super().clear()
+
     def setdefault(self, key, val):
         """
         Override ``Counter.setdefault()`` to invalidate the cached N
@@ -1203,6 +1224,9 @@ class CrossValidationProbDist(ProbDistI):
             prob += heldout_probdist.prob(sample)
         return prob / len(self._heldout_probdists)
 
+    def max(self):
+        return max(self.samples(), key=self.prob)
+
     def discount(self):
         raise NotImplementedError()
 
@@ -1392,7 +1416,7 @@ class SimpleGoodTuringProbDist(ProbDistI):
         """
         assert (
             bins is None or bins > freqdist.B()
-        ), "bins parameter must not be less than %d=freqdist.B()+1" % (freqdist.B() + 1)
+        ), f"bins parameter must not be less than {freqdist.B() + 1}=freqdist.B()+1"
         if bins is None:
             bins = freqdist.B() + 1
         self._freqdist = freqdist
@@ -2345,7 +2369,7 @@ class ProbabilisticMixIn:
         """
         if "prob" in kwargs:
             if "logprob" in kwargs:
-                raise TypeError("Must specify either prob or logprob " "(not both)")
+                raise TypeError("Must specify either prob or logprob (not both)")
             else:
                 ProbabilisticMixIn.set_prob(self, kwargs["prob"])
         elif "logprob" in kwargs:
