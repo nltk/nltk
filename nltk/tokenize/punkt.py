@@ -328,7 +328,9 @@ class PunktLanguageVars:
     _period_context_fmt = r"""
         %(SentEndChars)s             # a potential sentence ending
         (?=(?P<after_tok>
-            %(NonWord)s              # either other punctuation
+            ['\u2019][sS]\b          # keep a possessive suffix distinct from a closing quote
+            |
+            %(NonWord)s              # other punctuation
             |
             \s+(?P<next_tok>\S+)     # or whitespace and some other token
         ))"""
@@ -1471,6 +1473,18 @@ class PunktSentenceTokenizer(PunktBaseClass, TokenizerI):
                 )
             previous_match = match
             previous_slice = prev_word_slice
+
+            # A dotted abbreviation may be absent from the model. A colon,
+            # semicolon or possessive suffix attached to it is not a break.
+            if match.group() != "." or match.group("next_tok"):
+                continue
+            after = match.group("after_tok")
+            if (
+                len(after) == 1 and after in self._lang_vars.internal_punctuation
+            ) or after.lower() in {"'s", "’s"}:
+                word = text[prev_word_slice].lstrip("([{\"'‘“«")
+                if "." in word and all(part.isalpha() for part in word.split(".")):
+                    previous_match = None
 
         # Yield the last match and context, if it exists
         if previous_match:

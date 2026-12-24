@@ -921,6 +921,25 @@ class TestTokenize:
         # unpack generator, ensure that no error is raised
         list(obj._tokenize_words("test"))
 
+    @pytest.mark.parametrize(
+        "first",
+        [
+            "He had a Ph.D.: he studied linguistics.",
+            "They left at 5 p.m.; we stayed.",
+            "It was the Ph.D.'s responsibility.",
+            "The U.S.’s policy changed.",
+            "I read about it (U.S.'s policy) today.",
+            "He said “Ph.D.: a doctorate” twice.",
+            "She earned a Ph.D.",
+            "She said 'I earned a Ph.D.'",
+        ],
+    )
+    def test_punkt_dotted_abbreviation(self, first):
+        # An unseen abbreviation can still end a sentence (#3370).
+        tokenizer = punkt.PunktSentenceTokenizer()
+        text = first + " Then we left."
+        assert tokenizer.tokenize(text) == [first, "Then we left."]
+
     def test_punkt_tokenize_custom_lang_vars(self):
         # Create LangVars including a full stop end character as used in Bengali
         class BengaliLanguageVars(punkt.PunktLanguageVars):
