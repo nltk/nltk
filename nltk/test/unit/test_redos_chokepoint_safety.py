@@ -175,11 +175,15 @@ class TestModuleLevelAPI:
         assert redos.match("abc", "ABC", re.I).group() == "ABC"
         assert redos.findall("^x", "x\nx\nx", re.M) == ["x", "x", "x"]
 
-    def test_helpers_apply_the_guards(self):
+    def test_helpers_apply_the_guards(self, monkeypatch):
         # A compile-time bomb is refused through the helper...
         with pytest.raises(ValueError):
             redos.match("(x){999999}", "x")
         # ...and a match-time bomb is wall-clock bounded through the helper.
+        # Lower the module default (read at match time) so the result does not
+        # depend on CPU speed: a fast machine finishes this pattern in about 4s,
+        # under the 5s DEFAULT_TIMEOUT, and nothing would time out.
+        monkeypatch.setattr(redos, "DEFAULT_TIMEOUT", 0.5)
         with pytest.raises(TimeoutError):
             redos.search(r"(.*a){25}z", "a" * 400, flags=0)  # long enough to backtrack
 
