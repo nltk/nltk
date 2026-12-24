@@ -237,6 +237,24 @@ class TestByNameLinkCheckForNonPosixOpens:
         with pytest.raises(PermissionError, match="multiply-linked"):
             pathsec._reject_link_or_special_by_name(hard, "test")
 
+    def test_hardlink_refusal_says_how_to_fix_the_install(self, pathsec_sandbox):
+        """uv and conda hardlink installed files from their cache, so the
+        refusal is met on an ordinary install (#4034); the message must name
+        the fix, not only the threat."""
+        root, _ = pathsec_sandbox
+        real = str(root / "english")
+        with open(real, "w", encoding="utf8") as f:
+            f.write("a\n")
+        hard = str(root / "english.cached")
+        os.link(real, hard)
+        with pytest.raises(PermissionError, match="multiply-linked") as by_name:
+            pathsec._reject_link_or_special_by_name(hard, "test")
+        assert "UV_LINK_MODE=copy" in str(by_name.value)
+        if os.name == "posix":
+            with pytest.raises(PermissionError, match="multiply-linked") as opened:
+                pathsec.open(hard, "r", encoding="utf8")
+            assert "UV_LINK_MODE=copy" in str(opened.value)
+
     @pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="no FIFOs here")
     def test_fifo_by_name(self, pathsec_sandbox):
         root, _ = pathsec_sandbox

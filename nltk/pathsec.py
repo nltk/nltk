@@ -437,6 +437,17 @@ _TRUST_HINT = (
 )
 
 
+#: What a refused hardlinked file tells the user to do, after the exact reason.
+#: Package managers that install from a cache (uv, conda) hardlink files by
+#: default, so this refusal is most often met on an ordinary install (#4034).
+_HARDLINK_HINT = (
+    "If a package manager installed this file from its cache as a hardlink, "
+    "reinstall it with copies instead (uv: set UV_LINK_MODE=copy; conda: "
+    "conda config --set always_copy true), or replace the file with a copy "
+    "of itself (cp FILE FILE.tmp && mv FILE.tmp FILE)."
+)
+
+
 def _refusal(target):
     """The reason *target* is refused, naming the check and the path that
     failed it, or None when it is accepted."""
@@ -1309,7 +1320,7 @@ def _reject_unsafe_open(
             raise PermissionError(
                 f"Security Violation [{context}]: refusing multiply-linked file "
                 f"{raw!r} (st_nlink={st.st_nlink}); a hardlink names an inode that "
-                "may live outside the sandbox (CWE-59)"
+                f"may live outside the sandbox (CWE-59). {_HARDLINK_HINT}"
             )
         _reject_oversize(st, raw, context, max_bytes)
         _reject_tamperable(st, raw, context, require_private)
@@ -1352,7 +1363,7 @@ def _reject_unsafe_open(
             raise PermissionError(
                 f"Security Violation [{context}]: refusing multiply-linked file "
                 f"{raw!r} (st_nlink={st.st_nlink}); a hardlink names an inode that "
-                "may live outside the sandbox (CWE-59)"
+                f"may live outside the sandbox (CWE-59). {_HARDLINK_HINT}"
             )
         _reject_oversize(st, raw, context, max_bytes)
         _reject_tamperable(st, raw, context, require_private)
@@ -2165,7 +2176,7 @@ def _reject_link_or_special_by_name(raw_path, context):
         raise PermissionError(
             f"Security Violation [{context}]: refusing multiply-linked file "
             f"{raw_path!r} (st_nlink={st.st_nlink}); a hardlink can point at an "
-            "outside-root inode (CWE-59)"
+            f"outside-root inode (CWE-59). {_HARDLINK_HINT}"
         )
 
 
@@ -2239,7 +2250,7 @@ def _hardened_open(raw_path, mode, context, required_root, **kwargs):
             raise PermissionError(
                 f"Security Violation [pathsec.open]: refusing multiply-linked file "
                 f"{raw_path!r} (st_nlink={st.st_nlink}); a hardlink can point at an "
-                "outside-root inode (CWE-59)"
+                f"outside-root inode (CWE-59). {_HARDLINK_HINT}"
             )
         # Validate what was actually opened (race-free: the fd is pinned). Falls
         # back to the resolved string only if the kernel path is unavailable.
