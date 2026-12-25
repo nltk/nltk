@@ -344,7 +344,8 @@ Test Parser
         ^
     >>> try: print(read_expr(r'x(john)'))
     ... except LogicalExpressionException as e: print(e)
-    'x' is an illegal predicate name.  Individual variables may not be used as predicates.
+    'x' is an illegal predicate name.  Individual variables may not be used as
+    predicates.
     x(john)
     ^
 
@@ -484,7 +485,8 @@ Variables / Free
     (\x.see(john,x))(mary)    []
     P(x)                      [Variable('P'), Variable('x')]
     \P.P(x)                   [Variable('x')]
-    aa(x,bb(y),cc(z),P(w),u)  [Variable('P'), Variable('u'), Variable('w'), Variable('x'), Variable('y'), Variable('z')]
+    aa(x,bb(y),cc(z),P(w),u)  [Variable('P'), Variable('u'), Variable('w'),
+    Variable('x'), Variable('y'), Variable('z')]
     bo(?det(?n),@x)           []
 
     >>> for e in examples:
@@ -526,7 +528,8 @@ Variables / Free
     (\x.see(john,x))(mary)    []
     P(x)                      [Variable('P'), Variable('x')]
     \P.P(x)                   [Variable('x')]
-    aa(x,bb(y),cc(z),P(w),u)  [Variable('P'), Variable('u'), Variable('w'), Variable('x'), Variable('y'), Variable('z')]
+    aa(x,bb(y),cc(z),P(w),u)  [Variable('P'), Variable('u'), Variable('w'),
+    Variable('x'), Variable('y'), Variable('z')]
     bo(?det(?n),@x)           [Variable('?det'), Variable('?n'), Variable('@x')]
 
 
@@ -849,10 +852,13 @@ Type error during parsing
     The variable 'P' was found in multiple places with different types.
     >>> try: tlp.parse(r'\x y.see(x,y)(\x.man(x))')
     ... except TypeException as e: print(e)
-    The function '\x y.see(x,y)' is of type '<e,<e,?>>' and cannot be applied to '\x.man(x)' of type '<e,?>'.  Its argument must match type 'e'.
+    The function '\x y.see(x,y)' is of type '<e,<e,?>>' and cannot be applied to
+    '\x.man(x)' of type '<e,?>'.  Its argument must match type 'e'.
     >>> try: tlp.parse(r'\P x y.-P(x,y)(\x.-man(x))')
     ... except TypeException as e: print(e)
-    The function '\P x y.-P(x,y)' is of type '<<e,<e,t>>,<e,<e,t>>>' and cannot be applied to '\x.-man(x)' of type '<e,t>'.  Its argument must match type '<e,<e,t>>'.
+    The function '\P x y.-P(x,y)' is of type '<<e,<e,t>>,<e,<e,t>>>' and cannot
+    be applied to '\x.-man(x)' of type '<e,t>'.  Its argument must match type
+    '<e,<e,t>>'.
 
     >>> a = tlp.parse(r'-talk(x)')
     >>> signature = a.typecheck()
@@ -939,7 +945,8 @@ Parse errors
         ^
     >>> try: read_expr(r'exists')
     ... except LogicalExpressionException as e: print(e)
-    End of input found.  Variable and Expression expected following quantifier 'exists'.
+    End of input found.  Variable and Expression expected following quantifier
+    'exists'.
     exists
            ^
     >>> try: read_expr(r'exists x')

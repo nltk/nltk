@@ -144,7 +144,8 @@ We just saw a ``for`` loop above.  Another useful control structure is a
     ['da', 'gl\xf3ria', 'era', 'a', 'coisa', 'humana', 'a', 'sua', 'genu\xedna']
     >>> [w for w in ptext4 if len(w) > 15]
     ['norte-irlandeses', 'pan-nacionalismo', 'predominatemente', 'primeiro-ministro',
-    'primeiro-ministro', 'irlandesa-americana', 'responsabilidades', 'significativamente']
+    'primeiro-ministro', 'irlandesa-americana', 'responsabilidades',
+    'significativamente']
 
 We can examine the relative frequency of words in a text, using ``FreqDist``:
 
@@ -294,13 +295,16 @@ the plus sign:
     >>> twords = floresta.tagged_words()
     >>> twords = [(w.lower(), simplify_tag(t)) for (w,t) in twords]
     >>> twords[:10]
-    [('um', 'art'), ('revivalismo', 'n'), ('refrescante', 'adj'), ('o', 'art'), ('7_e_meio', 'prop'),
-    ('\xe9', 'v-fin'), ('um', 'art'), ('ex-libris', 'n'), ('de', 'prp'), ('a', 'art')]
+    [('um', 'art'), ('revivalismo', 'n'), ('refrescante', 'adj'), ('o', 'art'),
+    ('7_e_meio', 'prop'),
+    ('\xe9', 'v-fin'), ('um', 'art'), ('ex-libris', 'n'), ('de', 'prp'), ('a',
+    'art')]
 
 Pretty printing the tagged words:
 
     >>> print(' '.join(word + '/' + tag for (word, tag) in twords[:10]))
-    um/art revivalismo/n refrescante/adj o/art 7_e_meio/prop é/v-fin um/art ex-libris/n de/prp a/art
+    um/art revivalismo/n refrescante/adj o/art 7_e_meio/prop é/v-fin um/art
+    ex-libris/n de/prp a/art
 
 Count the word tokens and types, and determine the most common word:
 
@@ -493,28 +497,40 @@ Now we train the sentence segmenter (or sentence tokenizer) and use it on our te
     que continua a manter os tra\xe7os decorativos e as clientelas de sempre.',
     '\xc9 um pouco a vers\xe3o de uma esp\xe9cie de \xaboutro lado\xbb da noite,
     a meio caminho entre os devaneios de uma fauna perif\xe9rica, seja de Lisboa,
-    Londres, Dublin ou Faro e Portim\xe3o, e a postura circunspecta dos fi\xe9is da casa,
+    Londres, Dublin ou Faro e Portim\xe3o, e a postura circunspecta dos fi\xe9is
+    da casa,
     que dela esperam a m\xfasica \xabgeracionista\xbb dos 60 ou dos 70.',
-    'N\xe3o deixa de ser, nos tempos que correm, um certo \xabvery typical\xbb algarvio,
-    cabe\xe7a de cartaz para os que querem fugir a algumas movimenta\xe7\xf5es nocturnas
+    'N\xe3o deixa de ser, nos tempos que correm, um certo \xabvery typical\xbb
+    algarvio,
+    cabe\xe7a de cartaz para os que querem fugir a algumas movimenta\xe7\xf5es
+    nocturnas
     j\xe1 a caminho da ritualiza\xe7\xe3o de massas, do g\xe9nero \xabvamos todos ao
     Calypso e encontramo-nos na Locomia\xbb.',
-    'E assim, aos 2,5 milh\xf5es que o Minist\xe9rio do Planeamento e Administra\xe7\xe3o
+    'E assim, aos 2,5 milh\xf5es que o Minist\xe9rio do Planeamento e
+    Administra\xe7\xe3o
     do Territ\xf3rio j\xe1 gasta no pagamento do pessoal afecto a estes organismos,
     v\xeam juntar-se os montantes das obras propriamente ditas, que os munic\xedpios,
-    j\xe1 com projectos na m\xe3o, v\xeam reivindicar junto do Executivo, como salienta
+    j\xe1 com projectos na m\xe3o, v\xeam reivindicar junto do Executivo, como
+    salienta
     aquele membro do Governo.',
-    'E o dinheiro \xabn\xe3o falta s\xf3 \xe0s c\xe2maras\xbb, lembra o secret\xe1rio de Estado,
-    que considera que a solu\xe7\xe3o para as autarquias \xe9 \xabespecializarem-se em
+    'E o dinheiro \xabn\xe3o falta s\xf3 \xe0s c\xe2maras\xbb, lembra o
+    secret\xe1rio de Estado,
+    que considera que a solu\xe7\xe3o para as autarquias \xe9
+    \xabespecializarem-se em
     fundos comunit\xe1rios\xbb.',
-    'Mas como, se muitas n\xe3o disp\xf5em, nos seus quadros, dos t\xe9cnicos necess\xe1rios?',
-    '\xabEncomendem-nos a projectistas de fora\xbb porque, se as obras vierem a ser financiadas,
-    eles at\xe9 saem de gra\xe7a, j\xe1 que, nesse caso, \xabos fundos comunit\xe1rios pagam
+    'Mas como, se muitas n\xe3o disp\xf5em, nos seus quadros, dos t\xe9cnicos
+    necess\xe1rios?',
+    '\xabEncomendem-nos a projectistas de fora\xbb porque, se as obras vierem a
+    ser financiadas,
+    eles at\xe9 saem de gra\xe7a, j\xe1 que, nesse caso, \xabos fundos
+    comunit\xe1rios pagam
     os projectos, o mesmo n\xe3o acontecendo quando eles s\xe3o feitos pelos GAT\xbb,
     dado serem organismos do Estado.',
-    'Essa poder\xe1 vir a ser uma hip\xf3tese, at\xe9 porque, no terreno, a capacidade dos GAT
+    'Essa poder\xe1 vir a ser uma hip\xf3tese, at\xe9 porque, no terreno, a
+    capacidade dos GAT
     est\xe1 cada vez mais enfraquecida.',
-    'Alguns at\xe9 j\xe1 desapareceram, como o de Castro Verde, e outros t\xeam vindo a perder quadros.']
+    'Alguns at\xe9 j\xe1 desapareceram, como o de Castro Verde, e outros t\xeam
+    vindo a perder quadros.']
 
 NLTK's data collection includes a trained model for Portuguese sentence
 segmentation, which can be loaded as follows.  It is faster to load a trained model than
@@ -542,7 +558,8 @@ NLTK includes Portuguese stopwords:
 
     >>> stopwords = nltk.corpus.stopwords.words('portuguese')
     >>> stopwords[:10]
-    ['a', 'ao', 'aos', 'aquela', 'aquelas', 'aquele', 'aqueles', 'aquilo', 'as', 'at\xe9']
+    ['a', 'ao', 'aos', 'aquela', 'aquelas', 'aquele', 'aqueles', 'aquilo', 'as',
+    'at\xe9']
 
 Now we can use these to filter text.  Let's find the most frequent words (other than stopwords)
 and print them in descending order of frequency:

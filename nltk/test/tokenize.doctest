@@ -10,13 +10,19 @@ Tokenizing some test strings.
 
     >>> s1 = "On a $50,000 mortgage of 30 years at 8 percent, the monthly payment would be $366.88."
     >>> word_tokenize(s1)
-    ['On', 'a', '$', '50,000', 'mortgage', 'of', '30', 'years', 'at', '8', 'percent', ',', 'the', 'monthly', 'payment', 'would', 'be', '$', '366.88', '.']
+    ['On', 'a', '$', '50,000', 'mortgage', 'of', '30', 'years', 'at', '8',
+    'percent', ',', 'the', 'monthly', 'payment', 'would', 'be', '$', '366.88',
+    '.']
     >>> s2 = "\"We beat some pretty good teams to get here,\" Slocum said."
     >>> word_tokenize(s2)
-    ['``', 'We', 'beat', 'some', 'pretty', 'good', 'teams', 'to', 'get', 'here', ',', "''", 'Slocum', 'said', '.']
+    ['``', 'We', 'beat', 'some', 'pretty', 'good', 'teams', 'to', 'get', 'here',
+    ',', "''", 'Slocum', 'said', '.']
     >>> s3 = "Well, we couldn't have this predictable, cliche-ridden, \"Touched by an Angel\" (a show creator John Masius worked on) wanna-be if she didn't."
     >>> word_tokenize(s3)
-    ['Well', ',', 'we', 'could', "n't", 'have', 'this', 'predictable', ',', 'cliche-ridden', ',', '``', 'Touched', 'by', 'an', 'Angel', "''", '(', 'a', 'show', 'creator', 'John', 'Masius', 'worked', 'on', ')', 'wanna-be', 'if', 'she', 'did', "n't", '.']
+    ['Well', ',', 'we', 'could', "n't", 'have', 'this', 'predictable', ',',
+    'cliche-ridden', ',', '``', 'Touched', 'by', 'an', 'Angel', "''", '(', 'a',
+    'show', 'creator', 'John', 'Masius', 'worked', 'on', ')', 'wanna-be', 'if',
+    'she', 'did', "n't", '.']
     >>> s4 = "I cannot cannot work under these conditions!"
     >>> word_tokenize(s4)
     ['I', 'can', 'not', 'can', 'not', 'work', 'under', 'these', 'conditions', '!']
@@ -25,13 +31,15 @@ Tokenizing some test strings.
     ['The', 'company', 'spent', '$', '30,000,000', 'last', 'year', '.']
     >>> s6 = "The company spent 40.75% of its income last year."
     >>> word_tokenize(s6)
-    ['The', 'company', 'spent', '40.75', '%', 'of', 'its', 'income', 'last', 'year', '.']
+    ['The', 'company', 'spent', '40.75', '%', 'of', 'its', 'income', 'last',
+    'year', '.']
     >>> s7 = "He arrived at 3:00 pm."
     >>> word_tokenize(s7)
     ['He', 'arrived', 'at', '3:00', 'pm', '.']
     >>> s8 = "I bought these items: books, pencils, and pens."
     >>> word_tokenize(s8)
-    ['I', 'bought', 'these', 'items', ':', 'books', ',', 'pencils', ',', 'and', 'pens', '.']
+    ['I', 'bought', 'these', 'items', ':', 'books', ',', 'pencils', ',', 'and',
+    'pens', '.']
     >>> s9 = "Though there were 150, 100 of them were old."
     >>> word_tokenize(s9)
     ['Though', 'there', 'were', '150', ',', '100', 'of', 'them', 'were', 'old', '.']
@@ -89,13 +97,15 @@ Testing treebank's detokenizer
     >>> detokenizer = TreebankWordDetokenizer()
     >>> s = "On a $50,000 mortgage of 30 years at 8 percent, the monthly payment would be $366.88."
     >>> detokenizer.detokenize(word_tokenize(s))
-    'On a $50,000 mortgage of 30 years at 8 percent, the monthly payment would be $366.88.'
+    'On a $50,000 mortgage of 30 years at 8 percent, the monthly payment would
+    be $366.88.'
     >>> s = "\"We beat some pretty good teams to get here,\" Slocum said."
     >>> detokenizer.detokenize(word_tokenize(s))
     '"We beat some pretty good teams to get here," Slocum said.'
     >>> s = "Well, we couldn't have this predictable, cliche-ridden, \"Touched by an Angel\" (a show creator John Masius worked on) wanna-be if she didn't."
     >>> detokenizer.detokenize(word_tokenize(s))
-    'Well, we couldn\'t have this predictable, cliche-ridden, "Touched by an Angel" (a show creator John Masius worked on) wanna-be if she didn\'t.'
+    'Well, we couldn\'t have this predictable, cliche-ridden, "Touched by an
+    Angel" (a show creator John Masius worked on) wanna-be if she didn\'t.'
     >>> s = "I cannot cannot work under these conditions!"
     >>> detokenizer.detokenize(word_tokenize(s))
     'I cannot cannot work under these conditions!'
@@ -125,7 +135,8 @@ Testing treebank's detokenizer
     'Hello (world)'
     >>> s = '<A sentence> with (many) [kinds] of {parentheses}. "Sometimes it\'s inside (quotes)". ("Sometimes the otherway around").'
     >>> detokenizer.detokenize(word_tokenize(s))
-    '<A sentence> with (many) [kinds] of {parentheses}. "Sometimes it\'s inside (quotes)". ("Sometimes the otherway around").'
+    '<A sentence> with (many) [kinds] of {parentheses}. "Sometimes it\'s inside
+    (quotes)". ("Sometimes the otherway around").'
     >>> s = "Sentence ending with (parentheses)"
     >>> detokenizer.detokenize(word_tokenize(s))
     'Sentence ending with (parentheses)'
@@ -223,23 +234,28 @@ TweetTokenizer is a tokenizer specifically designed for micro-blogging tokenizat
     >>> tknzr = TweetTokenizer()
     >>> s0 = "This is a cooool #dummysmiley: :-) :-P <3 and some arrows < > -> <--"
     >>> tknzr.tokenize(s0)
-    ['This', 'is', 'a', 'cooool', '#dummysmiley', ':', ':-)', ':-P', '<3', 'and', 'some', 'arrows', '<', '>', '->', '<--']
+    ['This', 'is', 'a', 'cooool', '#dummysmiley', ':', ':-)', ':-P', '<3',
+    'and', 'some', 'arrows', '<', '>', '->', '<--']
     >>> s1 = "@Joyster2012 @CathStaincliffe Good for you, girl!! Best wishes :-)"
     >>> tknzr.tokenize(s1)
-    ['@Joyster2012', '@CathStaincliffe', 'Good', 'for', 'you', ',', 'girl', '!', '!', 'Best', 'wishes', ':-)']
+    ['@Joyster2012', '@CathStaincliffe', 'Good', 'for', 'you', ',', 'girl', '!',
+    '!', 'Best', 'wishes', ':-)']
     >>> s2 = "3Points for #DreamTeam Gooo BAILEY! :) #PBB737Gold @PBBabscbn"
     >>> tknzr.tokenize(s2)
-    ['3Points', 'for', '#DreamTeam', 'Gooo', 'BAILEY', '!', ':)', '#PBB737Gold', '@PBBabscbn']
+    ['3Points', 'for', '#DreamTeam', 'Gooo', 'BAILEY', '!', ':)', '#PBB737Gold',
+    '@PBBabscbn']
     >>> s3 = "@Insanomania They do... Their mentality doesn't :("
     >>> tknzr.tokenize(s3)
     ['@Insanomania', 'They', 'do', '...', 'Their', 'mentality', "doesn't", ':(']
     >>> s4 = "RT @facugambande: Ya por arrancar a grabar !!! #TirenTirenTiren vamoo !!"
     >>> tknzr.tokenize(s4)
-    ['RT', '@facugambande', ':', 'Ya', 'por', 'arrancar', 'a', 'grabar', '!', '!', '!', '#TirenTirenTiren', 'vamoo', '!', '!']
+    ['RT', '@facugambande', ':', 'Ya', 'por', 'arrancar', 'a', 'grabar', '!',
+    '!', '!', '#TirenTirenTiren', 'vamoo', '!', '!']
     >>> tknzr = TweetTokenizer(reduce_len=True)
     >>> s5 = "@crushinghes the summer holidays are great but I'm so bored already :("
     >>> tknzr.tokenize(s5)
-    ['@crushinghes', 'the', 'summer', 'holidays', 'are', 'great', 'but', "I'm", 'so', 'bored', 'already', ':(']
+    ['@crushinghes', 'the', 'summer', 'holidays', 'are', 'great', 'but', "I'm",
+    'so', 'bored', 'already', ':(']
 
 It is possible to specify `strip_handles` and `reduce_len` parameters for a TweetTokenizer instance. Setting `strip_handles` to True, the tokenizer will remove Twitter handles (e.g. usernames). Setting `reduce_len` to True, repeated character sequences of length 3 or greater will be replaced with sequences of length 3.
 
@@ -252,21 +268,24 @@ It is possible to specify `strip_handles` and `reduce_len` parameters for a Twee
     [':', 'No', 'place', 'for', 'tonight', '.', 'Sorry', '.']
     >>> s8 = '@mar_tin is a great developer. Contact him at mar_tin@email.com.'
     >>> tknzr.tokenize(s8)
-    ['is', 'a', 'great', 'developer', '.', 'Contact', 'him', 'at', 'mar_tin@email.com', '.']
+    ['is', 'a', 'great', 'developer', '.', 'Contact', 'him', 'at',
+    'mar_tin@email.com', '.']
 
 The `preserve_case` parameter (default: True) allows to convert uppercase tokens to lowercase tokens. Emoticons are not affected:
 
     >>> tknzr = TweetTokenizer(preserve_case=False)
     >>> s9 = "@jrmy: I'm REALLY HAPPYYY about that! NICEEEE :D :P"
     >>> tknzr.tokenize(s9)
-    ['@jrmy', ':', "i'm", 'really', 'happyyy', 'about', 'that', '!', 'niceeee', ':D', ':P']
+    ['@jrmy', ':', "i'm", 'really', 'happyyy', 'about', 'that', '!', 'niceeee',
+    ':D', ':P']
 
 It should not hang on long sequences of the same punctuation character.
 
     >>> tknzr = TweetTokenizer()
     >>> s10 = "Photo: Aujourd'hui sur http://t.co/0gebOFDUzn Projet... http://t.co/bKfIUbydz2.............................. http://fb.me/3b6uXpz0L"
     >>> tknzr.tokenize(s10)
-    ['Photo', ':', "Aujourd'hui", 'sur', 'http://t.co/0gebOFDUzn', 'Projet', '...', 'http://t.co/bKfIUbydz2', '...', 'http://fb.me/3b6uXpz0L']
+    ['Photo', ':', "Aujourd'hui", 'sur', 'http://t.co/0gebOFDUzn', 'Projet',
+    '...', 'http://t.co/bKfIUbydz2', '...', 'http://fb.me/3b6uXpz0L']
 
 Tokenizing multiple sentences at once:
 
@@ -277,8 +296,10 @@ Tokenizing multiple sentences at once:
     ...     "@_willy65: No place for @chuck tonight. Sorry."
     ... ]
     >>> tknzr.tokenize_sents(sentences) # doctest: +NORMALIZE_WHITESPACE
-    [['This', 'is', 'a', 'cooool', '#dummysmiley', ':', ':-)', ':-P', '<3', 'and', 'some', 'arrows', '<', '>', '->', '<--'],
-    ['@jrmy', ':', "I'm", 'REALLY', 'HAPPYYY', 'about', 'that', '!', 'NICEEEE', ':D', ':P'],
+    [['This', 'is', 'a', 'cooool', '#dummysmiley', ':', ':-)', ':-P', '<3',
+    'and', 'some', 'arrows', '<', '>', '->', '<--'],
+    ['@jrmy', ':', "I'm", 'REALLY', 'HAPPYYY', 'about', 'that', '!', 'NICEEEE',
+    ':D', ':P'],
     ['@_willy65', ':', 'No', 'place', 'for', '@chuck', 'tonight', '.', 'Sorry', '.']]
 
 
@@ -357,7 +378,10 @@ Post-hoc alignment of tokens with a source string
     ....
     ValueError: substring "gh" not found in "ab cd ef"
     >>> list(align_tokens(['The', 'plane', ',', 'bound', 'for', 'St', 'Petersburg', ',', 'crashed', 'in', 'Egypt', "'s", 'Sinai', 'desert', 'just', '23', 'minutes', 'after', 'take-off', 'from', 'Sharm', 'el-Sheikh', 'on', 'Saturday', '.'], "The plane, bound for St Petersburg, crashed in Egypt's Sinai desert just 23 minutes after take-off from Sharm el-Sheikh on Saturday."))
-    [(0, 3), (4, 9), (9, 10), (11, 16), (17, 20), (21, 23), (24, 34), (34, 35), (36, 43), (44, 46), (47, 52), (52, 54), (55, 60), (61, 67), (68, 72), (73, 75), (76, 83), (84, 89), (90, 98), (99, 103), (104, 109), (110, 119), (120, 122), (123, 131), (131, 132)]
+    [(0, 3), (4, 9), (9, 10), (11, 16), (17, 20), (21, 23), (24, 34), (34, 35),
+    (36, 43), (44, 46), (47, 52), (52, 54), (55, 60), (61, 67), (68, 72), (73,
+    75), (76, 83), (84, 89), (90, 98), (99, 103), (104, 109), (110, 119), (120,
+    122), (123, 131), (131, 132)]
 
 
 Regression Tests: MWETokenizer
@@ -383,7 +407,20 @@ TextTilingTokenizer tokenizes text into coherent subtopic chunks based upon Hear
     >>> from nltk.corpus import brown
     >>> tt = TextTilingTokenizer()
     >>> tt.tokenize(brown.raw()[0:1000])
-    ["\n\n\tThe/at Fulton/np-tl County/nn-tl Grand/jj-tl Jury/nn-tl said/vbd Friday/nr an/at investigation/nn of/in Atlanta's/np$ recent/jj primary/nn election/nn produced/vbd ``/`` no/at evidence/nn ''/'' that/cs any/dti irregularities/nns took/vbd place/nn ./.\n\n\n\tThe/at jury/nn further/rbr said/vbd in/in term-end/nn presentments/nns that/cs the/at City/nn-tl Executive/jj-tl Committee/nn-tl ,/, which/wdt had/hvd over-all/jj charge/nn of/in the/at election/nn ,/, ``/`` deserves/vbz the/at praise/nn and/cc thanks/nns of/in the/at City/nn-tl of/in-tl Atlanta/np-tl ''/'' for/in the/at manner/nn in/in which/wdt the/at election/nn was/bedz conducted/vbn ./.\n\n\n\tThe/at September-October/np term/nn jury/nn had/hvd been/ben charged/vbn by/in Fulton/np-tl Superior/jj-tl Court/nn-tl Judge/nn-tl Durwood/np Pye/np to/to investigate/vb reports/nns of/in possible/jj ``/`` irregularities/nns ''/'' in/in the/at hard-fought/jj primary/nn which/wdt was/bedz won/vbn by/in Mayor-nominate/nn-tl Ivan/np Allen/np Jr./"]
+    ["\n\n\tThe/at Fulton/np-tl County/nn-tl Grand/jj-tl Jury/nn-tl said/vbd
+    Friday/nr an/at investigation/nn of/in Atlanta's/np$ recent/jj primary/nn
+    election/nn produced/vbd ``/`` no/at evidence/nn ''/'' that/cs any/dti
+    irregularities/nns took/vbd place/nn ./.\n\n\n\tThe/at jury/nn further/rbr
+    said/vbd in/in term-end/nn presentments/nns that/cs the/at City/nn-tl
+    Executive/jj-tl Committee/nn-tl ,/, which/wdt had/hvd over-all/jj charge/nn
+    of/in the/at election/nn ,/, ``/`` deserves/vbz the/at praise/nn and/cc
+    thanks/nns of/in the/at City/nn-tl of/in-tl Atlanta/np-tl ''/'' for/in
+    the/at manner/nn in/in which/wdt the/at election/nn was/bedz conducted/vbn
+    ./.\n\n\n\tThe/at September-October/np term/nn jury/nn had/hvd been/ben
+    charged/vbn by/in Fulton/np-tl Superior/jj-tl Court/nn-tl Judge/nn-tl
+    Durwood/np Pye/np to/to investigate/vb reports/nns of/in possible/jj ``/``
+    irregularities/nns ''/'' in/in the/at hard-fought/jj primary/nn which/wdt
+    was/bedz won/vbn by/in Mayor-nominate/nn-tl Ivan/np Allen/np Jr./"]
 
 Test that `ValueError` exceptions are raised when illegal arguments are used.
 
@@ -406,7 +443,8 @@ Regression Tests: ToktokTokenizer
     Is 9.5 or 525,600 my favorite number ?
     >>> text = u'The https://github.com/jonsafari/tok-tok/blob/master/tok-tok.pl is a website with/and/or slashes and sort of weird : things'
     >>> print(toktok.tokenize(text, return_str=True))
-    The https://github.com/jonsafari/tok-tok/blob/master/tok-tok.pl is a website with/and/or slashes and sort of weird : things
+    The https://github.com/jonsafari/tok-tok/blob/master/tok-tok.pl is a website
+    with/and/or slashes and sort of weird : things
     >>> text = u'\xa1This, is a sentence with weird\xbb symbols\u2026 appearing everywhere\xbf'
     >>> expected = u'\xa1 This , is a sentence with weird \xbb symbols \u2026 appearing everywhere \xbf'
     >>> assert toktok.tokenize(text, return_str=True) == expected

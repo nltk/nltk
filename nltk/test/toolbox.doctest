@@ -227,7 +227,8 @@ A marker is terminated by any white space character:
     >>> f = toolbox.StandardFormat()
     >>> f.open_string('\\mk a value\n\\mk\tanother one\n\\mk\rthird one\n\\mk\ffourth one')
     >>> list(f.fields())
-    [('mk', 'a value'), ('mk', 'another one'), ('mk', 'third one'), ('mk', 'fourth one')]
+    [('mk', 'a value'), ('mk', 'another one'), ('mk', 'third one'), ('mk',
+    'fourth one')]
 
 Consecutive whitespace characters (except newline) are treated the same as one:
 
@@ -266,7 +267,8 @@ check that normal parsing works:
     >>> tree.tag
     'toolbox_data'
     >>> ElementTree.tostring(list(tree)[0]).decode('utf8')
-    '<header><_sh>v3.0  400  Rotokas Dictionary</_sh><_DateStampHasFourDigitYear /></header>'
+    '<header><_sh>v3.0  400  Rotokas Dictionary</_sh><_DateStampHasFourDigitYear
+    /></header>'
     >>> ElementTree.tostring(list(tree)[1]).decode('utf8')
     '<record><lx>kaa</lx><ps>V.A</ps><ge>gag</ge><gp>nek i pas</gp></record>'
     >>> ElementTree.tostring(list(tree)[2]).decode('utf8')
@@ -292,7 +294,8 @@ check that guessing the key marker works:
     >>> td.open_string(s)
     >>> tree = td.parse()
     >>> ElementTree.tostring(list(tree)[0]).decode('utf8')
-    '<header><_sh>v3.0  400  Rotokas Dictionary</_sh><_DateStampHasFourDigitYear /></header>'
+    '<header><_sh>v3.0  400  Rotokas Dictionary</_sh><_DateStampHasFourDigitYear
+    /></header>'
     >>> ElementTree.tostring(list(tree)[1]).decode('utf8')
     '<record><lx>kaa</lx><ps>V.A</ps><ge>gag</ge><gp>nek i pas</gp></record>'
     >>> ElementTree.tostring(list(tree)[2]).decode('utf8')

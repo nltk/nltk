@@ -29,7 +29,8 @@ subtrees and leaves in a tree.  By default, it gives the position of
 every tree, subtree, and leaf, in prefix order:
 
     >>> print(tree.treepositions())
-    [(), (0,), (0, 0), (0, 0, 0), (0, 1), (0, 1, 0), (1,), (1, 0), (1, 0, 0), (1, 1), (1, 1, 0), (1, 1, 0, 0), (1, 1, 1), (1, 1, 1, 0)]
+    [(), (0,), (0, 0), (0, 0, 0), (0, 1), (0, 1, 0), (1,), (1, 0), (1, 0, 0),
+    (1, 1), (1, 1, 0), (1, 1, 0, 0), (1, 1, 1), (1, 1, 1, 0)]
 
 In addition to `str` and `repr`, several methods exist to convert a
 tree object to one of several standard tree encodings:

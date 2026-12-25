@@ -43,7 +43,9 @@ Printing properties of the corpus files.
     Id :  01a
     Lang :  eng
     Version :  2.0.1
-    {http://www.w3.org/2001/XMLSchema-instance}schemaLocation :  http://www.talkbank.org/ns/talkbank http://talkbank.org/software/talkbank.xsd
+    {http://www.w3.org/2001/XMLSchema-instance}schemaLocation : 
+    http://www.talkbank.org/ns/talkbank
+    http://talkbank.org/software/talkbank.xsd
 
 Printing information of participants of the corpus. The most common codes for
 the participants are 'CHI' (target child), 'MOT' (mother), and 'INV' (investigator).
@@ -53,10 +55,12 @@ the participants are 'CHI' (target child), 'MOT' (mother), and 'INV' (investigat
     ...     for key in sorted(this_corpus_participants.keys()):
     ...         dct = this_corpus_participants[key]
     ...         print(key, ": ", [(k, dct[k]) for k in sorted(dct.keys())])
-    CHI :  [('age', 'P2Y1M3D'), ('group', 'normal'), ('id', 'CHI'), ('language', 'eng'), ('role', 'Target_Child'), ('sex', 'female')]
+    CHI :  [('age', 'P2Y1M3D'), ('group', 'normal'), ('id', 'CHI'), ('language',
+    'eng'), ('role', 'Target_Child'), ('sex', 'female')]
     INV :  [('id', 'INV'), ('language', 'eng'), ('role', 'Investigator')]
     MOT :  [('id', 'MOT'), ('language', 'eng'), ('role', 'Mother')]
-    CHI :  [('age', 'P2Y1M12D'), ('group', 'normal'), ('id', 'CHI'), ('language', 'eng'), ('role', 'Target_Child'), ('sex', 'female')]
+    CHI :  [('age', 'P2Y1M12D'), ('group', 'normal'), ('id', 'CHI'),
+    ('language', 'eng'), ('role', 'Target_Child'), ('sex', 'female')]
     INV :  [('id', 'INV'), ('language', 'eng'), ('role', 'Investigator')]
     MOT :  [('id', 'MOT'), ('language', 'eng'), ('role', 'Mother')]
 
@@ -92,7 +96,8 @@ POS tags in the CHILDES are automatically assigned by MOR and POST programs
     ('with', 'prep'), ('Child', 'n:prop'), ('Lastname', 'n:prop'), ('and', 'coord'),
     ('it', 'pro'), ('is', 'v:cop'), ('March', 'n:prop'), ('fourth', 'adj'),
     ('I', 'pro:sub'), ('believe', 'v'), ('and', 'coord'), ('when', 'adv:wh'),
-    ('was', 'v:cop'), ("Parent's", 'n:prop'), ('birthday', 'n'), ("Child's", 'n:prop'),
+    ('was', 'v:cop'), ("Parent's", 'n:prop'), ('birthday', 'n'), ("Child's",
+    'n:prop'),
     ('oh', 'co'), ("I'm", 'pro:sub'), ('sorry', 'adj'), ("that's", 'pro:dem'),
     ('okay', 'adj'), ('February', 'n:prop'), ('first', 'adj'),
     ('nineteen', 'det:num'), ('eighty', 'det:num'), ('four', 'det:num')]
@@ -108,18 +113,22 @@ POS tags in the CHILDES are automatically assigned by MOR and POST programs
     [('February', 'n:prop'), ('first', 'adj'), ('nineteen', 'det:num'),
     ('eighty', 'det:num'), ('four', 'det:num')],
     [('great', 'adj')],
-    [('and', 'coord'), ("she's", 'pro:sub'), ('two', 'det:num'), ('years', 'n'), ('old', 'adj')],
+    [('and', 'coord'), ("she's", 'pro:sub'), ('two', 'det:num'), ('years', 'n'),
+    ('old', 'adj')],
     [('correct', 'adj')],
-    [('okay', 'co')], [('she', 'pro:sub'), ('just', 'adv:int'), ('turned', 'part'), ('two', 'det:num'),
+    [('okay', 'co')], [('she', 'pro:sub'), ('just', 'adv:int'), ('turned',
+    'part'), ('two', 'det:num'),
     ('a', 'det'), ('month', 'n'), ('ago', 'adv')]]
 
 When the argument *stem* is true, the word stems (e.g., 'is' -> 'be-3PS') are
 used instead of the original words.
 
     >>> valian.words('Valian/01a.xml')[:30]
-    ['at', 'Parent', "Lastname's", 'house', 'with', 'Child', 'Lastname', 'and', 'it', 'is', ...
+    ['at', 'Parent', "Lastname's", 'house', 'with', 'Child', 'Lastname', 'and',
+    'it', 'is', ...
     >>> valian.words('Valian/01a.xml',stem=True)[:30]
-    ['at', 'Parent', 'Lastname', 's', 'house', 'with', 'Child', 'Lastname', 'and', 'it', 'be-3S', ...
+    ['at', 'Parent', 'Lastname', 's', 'house', 'with', 'Child', 'Lastname',
+    'and', 'it', 'be-3S', ...
 
 When the argument *replace* is true, the replaced words are used instead of
 the original words.
@@ -134,7 +143,27 @@ sentence are returned. See Sagae et al. (2010) for details of the relational
 structure adopted in the CHILDES.
 
     >>> valian.words('Valian/01a.xml',relation=True)[:10]
-    [[('at', 'prep', '1|0|ROOT'), ('Parent', 'n', '2|5|VOC'), ('Lastname', 'n', '3|5|MOD'), ('s', 'poss', '4|5|MOD'), ('house', 'n', '5|1|POBJ'), ('with', 'prep', '6|1|JCT'), ('Child', 'n', '7|8|NAME'), ('Lastname', 'n', '8|6|POBJ'), ('and', 'coord', '9|8|COORD'), ('it', 'pro', '10|11|SUBJ'), ('be-3S', 'v', '11|9|COMP'), ('March', 'n', '12|11|PRED'), ('fourth', 'adj', '13|12|MOD'), ('I', 'pro', '15|16|SUBJ'), ('believe', 'v', '16|14|ROOT'), ('and', 'coord', '18|17|ROOT'), ('when', 'adv', '19|20|PRED'), ('be-PAST', 'v', '20|18|COMP'), ('Parent', 'n', '21|23|MOD'), ('s', 'poss', '22|23|MOD'), ('birth', 'n', '23|20|SUBJ')], [('Child', 'n', '1|2|MOD'), ('s', 'poss', '2|0|ROOT')], [('oh', 'co', '1|4|COM'), ('I', 'pro', '3|4|SUBJ'), ('be', 'v', '4|0|ROOT'), ('sorry', 'adj', '5|4|PRED')], [('that', 'pro', '1|2|SUBJ'), ('be', 'v', '2|0|ROOT'), ('okay', 'adj', '3|2|PRED')], [('February', 'n', '1|6|VOC'), ('first', 'adj', '2|6|ENUM'), ('nineteen', 'det', '4|6|ENUM'), ('eighty', 'det', '5|6|ENUM'), ('four', 'det', '6|0|ROOT')], [('great', 'adj', '1|0|ROOT')], [('and', 'coord', '1|0|ROOT'), ('she', 'pro', '2|1|ROOT'), ('be', 'aux', '3|5|AUX'), ('two', 'det', '4|5|QUANT'), ('year-PL', 'n', '5|2|ROOT'), ('old', 'adj', '6|5|MOD')], [('correct', 'adj', '1|0|ROOT')], [('okay', 'co', '1|0|ROOT')], [('she', 'pro', '1|0|ROOT'), ('just', 'adv', '2|3|JCT'), ('turn-PERF', 'part', '3|1|XCOMP'), ('two', 'det', '4|6|QUANT'), ('a', 'det', '5|6|DET'), ('month', 'n', '6|3|OBJ'), ('ago', 'adv', '7|3|JCT')]]
+    [[('at', 'prep', '1|0|ROOT'), ('Parent', 'n', '2|5|VOC'), ('Lastname', 'n',
+    '3|5|MOD'), ('s', 'poss', '4|5|MOD'), ('house', 'n', '5|1|POBJ'), ('with',
+    'prep', '6|1|JCT'), ('Child', 'n', '7|8|NAME'), ('Lastname', 'n',
+    '8|6|POBJ'), ('and', 'coord', '9|8|COORD'), ('it', 'pro', '10|11|SUBJ'),
+    ('be-3S', 'v', '11|9|COMP'), ('March', 'n', '12|11|PRED'), ('fourth', 'adj',
+    '13|12|MOD'), ('I', 'pro', '15|16|SUBJ'), ('believe', 'v', '16|14|ROOT'),
+    ('and', 'coord', '18|17|ROOT'), ('when', 'adv', '19|20|PRED'), ('be-PAST',
+    'v', '20|18|COMP'), ('Parent', 'n', '21|23|MOD'), ('s', 'poss',
+    '22|23|MOD'), ('birth', 'n', '23|20|SUBJ')], [('Child', 'n', '1|2|MOD'),
+    ('s', 'poss', '2|0|ROOT')], [('oh', 'co', '1|4|COM'), ('I', 'pro',
+    '3|4|SUBJ'), ('be', 'v', '4|0|ROOT'), ('sorry', 'adj', '5|4|PRED')],
+    [('that', 'pro', '1|2|SUBJ'), ('be', 'v', '2|0|ROOT'), ('okay', 'adj',
+    '3|2|PRED')], [('February', 'n', '1|6|VOC'), ('first', 'adj', '2|6|ENUM'),
+    ('nineteen', 'det', '4|6|ENUM'), ('eighty', 'det', '5|6|ENUM'), ('four',
+    'det', '6|0|ROOT')], [('great', 'adj', '1|0|ROOT')], [('and', 'coord',
+    '1|0|ROOT'), ('she', 'pro', '2|1|ROOT'), ('be', 'aux', '3|5|AUX'), ('two',
+    'det', '4|5|QUANT'), ('year-PL', 'n', '5|2|ROOT'), ('old', 'adj',
+    '6|5|MOD')], [('correct', 'adj', '1|0|ROOT')], [('okay', 'co', '1|0|ROOT')],
+    [('she', 'pro', '1|0|ROOT'), ('just', 'adv', '2|3|JCT'), ('turn-PERF',
+    'part', '3|1|XCOMP'), ('two', 'det', '4|6|QUANT'), ('a', 'det', '5|6|DET'),
+    ('month', 'n', '6|3|OBJ'), ('ago', 'adv', '7|3|JCT')]]
 
 Printing age. When the argument *month* is true, the age information in
 the CHILDES format is converted into the number of months.

@@ -99,7 +99,8 @@ Relations are sets of tuples, all of the same length.
     >>> is_rel(s2)
     Traceback (most recent call last):
       . . .
-    ValueError: Set set([('d1', 'd2'), ('d1',)]) contains sequences of different lengths
+    ValueError: Set set([('d1', 'd2'), ('d1',)]) contains sequences of different
+    lengths
     >>> s3 = set(['d1', 'd2'])
     >>> is_rel(s3)
     Traceback (most recent call last):
@@ -185,7 +186,8 @@ Parse a valuation from a string.
      'john': 'b1',
      'mary': 'g1',
      'noosa': 'n',
-     'see': set([('b1', 'g1'), ('b2', 'd2'), ('d2', 'b1'), ('g2', 'n'), ('g1', 'b1')]),
+     'see': set([('b1', 'g1'), ('b2', 'd2'), ('d2', 'b1'), ('g2', 'n'), ('g1',
+     'b1')]),
      'suzie': 'g2',
      'tess': 'd2',
      'walk': set([('d1',), ('b1',), ('g2',)]),
