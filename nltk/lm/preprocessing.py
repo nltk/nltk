@@ -4,8 +4,9 @@
 # Author: Ilia Kurenkov <ilia.kurenkov@gmail.com>
 # URL: <https://www.nltk.org/>
 # For license information, see LICENSE.TXT
+from collections.abc import Iterator
 from functools import partial
-from itertools import chain
+from itertools import chain, tee
 
 from nltk.util import everygrams, pad_sequence
 
@@ -39,13 +40,21 @@ def padded_everygram_pipeline(order, text):
     - sentences padded and turned into sequences of `nltk.util.everygrams`
     - sentences padded as above and chained together for a flat stream of words
 
+    For a one-shot iterator, sentences are buffered until both outputs have
+    consumed them. Use a re-iterable corpus to avoid this buffering.
+
     :param order: Largest ngram length produced by `everygrams`.
     :param text: Text to iterate over. Expected to be an iterable of sentences.
     :type text: Iterable[Iterable[str]]
     :return: iterator over text as ngrams, iterator over text as vocabulary data
     """
     padding_fn = partial(pad_both_ends, n=order)
+    if isinstance(text, Iterator):
+        # The sentences themselves may also be one-shot iterators.
+        train_text, vocab_text = tee(map(tuple, text))
+    else:
+        train_text = vocab_text = text
     return (
-        (everygrams(list(padding_fn(sent)), max_len=order) for sent in text),
-        flatten(map(padding_fn, text)),
+        (everygrams(list(padding_fn(sent)), max_len=order) for sent in train_text),
+        flatten(map(padding_fn, vocab_text)),
     )
