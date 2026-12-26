@@ -751,21 +751,23 @@ def normalize_resource_name(resource_name, allow_relative=True, relative_path=No
 
 def _refuse_file_not_ours(stream, path):
     """Return *stream*, or close it and refuse a resource file that another
-    account owns or can write to (group or world write bit), judged on the
-    opened descriptor so no swap after the check can change the verdict.
-    This is the verdict ``find()`` gives a file it is asked for directly,
-    carried to every read through a directory pointer (a corpus root) and
-    to the read itself, where a same-name substitute would land. POSIX,
-    under enforcement; root's files are trusted like this account's own."""
+    account owns on a writable mount or can write to (group or world write
+    bit), judged on the opened descriptor so no swap after the check can change
+    the verdict. This is the verdict ``find()`` gives a file it is asked for
+    directly, carried to every read through a directory pointer (a corpus root)
+    and to the read itself, where a same-name substitute would land. POSIX,
+    under enforcement; root's files and non-group/world-writable files on a
+    read-only mount (``ST_RDONLY``) are trusted like this account's own."""
     from nltk import pathsec
 
     if not pathsec.ENFORCE or os.name != "posix":
         return stream
     try:
-        st = os.fstat(stream.fileno())
+        fd = stream.fileno()
+        st = os.fstat(fd)
     except (OSError, ValueError, AttributeError):
         return stream
-    if stat.S_ISREG(st.st_mode) and not pathsec._private_stat(st):
+    if stat.S_ISREG(st.st_mode) and not pathsec.is_trusted_data_fd(fd, st):
         stream.close()
         raise PermissionError(
             "NLTK will not read %r: it is writable by, or owned by, another "
@@ -775,19 +777,32 @@ def _refuse_file_not_ours(stream, path):
     return stream
 
 
-def _first_entry_not_ours(top):
+def _first_entry_not_ours(top, _visited=None):
     """The first entry under the directory *top* that another account could
     have written, or None. By ``lstat``: a directory, file or special entry
-    owned by neither this account nor root, or carrying a group or world
-    write bit; a link whose own owner is another account (its target is
-    judged where it is read); a directory that cannot be listed but can be
-    searched, since its files could be opened unseen. A corpus root is read
-    whole (by pointer, by path, through sqlite3), so it is judged whole, the
-    way ``Downloader.status()`` judges an extracted tree. POSIX."""
+    owned by neither this account nor root (unless on an ``ST_RDONLY`` mount)
+    or carrying a group or world write bit; a link whose own owner is another
+    account (unless in an ``ST_RDONLY`` directory and resolving to a trusted
+    read-only target); a directory that cannot be listed but can be searched,
+    since its files could be opened unseen. A corpus root is read whole (by
+    pointer, by path, through sqlite3), so it is judged whole, the way
+    ``Downloader.status()`` judges an extracted tree. POSIX."""
     from nltk import pathsec
+
+    if _visited is None:
+        _visited = set()
+    try:
+        top_st = os.stat(top)
+        top_key = (top_st.st_dev, top_st.st_ino)
+        if top_key in _visited:
+            return None
+        _visited.add(top_key)
+    except OSError:
+        return top
 
     unlisted = []
     for current, dirs, files in os.walk(top, onerror=unlisted.append):
+        current_ro = None
         for name in dirs + files:
             entry = os.path.join(current, name)
             try:
@@ -798,8 +813,29 @@ def _first_entry_not_ours(top):
                 return entry
             if stat.S_ISLNK(st.st_mode):
                 if st.st_uid not in (os.geteuid(), 0):
-                    return entry
-            elif not pathsec._private_stat(st):
+                    if current_ro is None:
+                        current_ro = pathsec.is_readonly_mount(current)
+                    if not current_ro:
+                        return entry
+                    try:
+                        target_st = os.stat(entry)
+                    except OSError:
+                        return entry
+                    if stat.S_ISDIR(target_st.st_mode):
+                        if not pathsec.is_trusted_data_dir(entry):
+                            return entry
+                        if (
+                            _first_entry_not_ours(os.path.realpath(entry), _visited)
+                            is not None
+                        ):
+                            return entry
+                    elif not pathsec.is_trusted_data_file(entry):
+                        return entry
+            elif not pathsec._trusted_data_stat(
+                st,
+                readonly_mount=not (st.st_mode & (stat.S_IWGRP | stat.S_IWOTH))
+                and pathsec.is_readonly_mount(entry),
+            ):
                 return entry
     for error in unlisted:
         where = getattr(error, "filename", None) or top
@@ -1388,14 +1424,14 @@ def find(resource_name, paths=None):
 
     def _writable_by_others(root, below=None):
         """The first existing directory from *root* down to the one holding
-        *below* that another account can write to, or None when each is private.
-        Judged like the downloader judges its download dir, on the directory
-        itself (not its ancestors), and only on POSIX under enforcement."""
+        *below* that another account can write to, or None when each is safe to
+        read from. Judged on the directory itself (not its ancestors), and only
+        on POSIX under enforcement."""
         from nltk import pathsec
 
         if not pathsec.ENFORCE or os.name != "posix":
             return None
-        if not pathsec.is_private_dir(root):
+        if not pathsec.is_trusted_data_dir(root):
             return root
         if below is None:
             return None
@@ -1407,32 +1443,31 @@ def find(resource_name, paths=None):
             cur = os.path.join(cur, part)
             if not os.path.isdir(cur):
                 break
-            if not pathsec.is_private_dir(cur):
+            if not pathsec.is_trusted_data_dir(cur):
                 return cur
         # A resource that is itself a directory (a corpus root the readers
         # open files under) is judged like the directories on the way to it,
         # and so is every entry under it: readers open those by path as well.
         resource = below.rstrip(os.sep)
         if os.path.isdir(resource):
-            if not pathsec.is_private_dir(resource):
+            if not pathsec.is_trusted_data_dir(resource):
                 return resource
             return _first_entry_not_ours(resource)
         return None
 
     def _file_not_ours(path):
         """True when the resource file (or archive) at *path*, links followed,
-        is not owned by this account or root, or carries a group or world
-        write bit: a same-name, same-size substitute needs exactly that, and
-        neither find() nor status() verifies bytes. POSIX, under enforcement."""
+        is not owned by this account or root (unless on an ``ST_RDONLY`` mount)
+        or carries a group or world write bit: a same-name, same-size
+        substitute needs write access, and neither find() nor status() verifies
+        bytes. POSIX, under enforcement."""
         from nltk import pathsec
 
         if not pathsec.ENFORCE or os.name != "posix":
             return False
-        try:
-            st = os.stat(path)
-        except OSError:
+        if not os.path.exists(path):
             return False
-        return not pathsec._private_stat(st)
+        return not pathsec.is_trusted_data_file(path)
 
     # Check each item in our path
     for path_ in paths:

@@ -382,7 +382,12 @@ def _authorize_data_dir(directory):
     probe = resolved
     while not os.path.exists(probe) and os.path.dirname(probe) != probe:
         probe = os.path.dirname(probe)
-    if not pathsec.is_private_dir(probe):
+    trusted = (
+        pathsec.is_trusted_data_dir(probe)
+        if probe == resolved
+        else pathsec.is_private_dir(probe)
+    )
+    if not trusted:
         warnings.warn(
             f"NLTK will not authorize the non-private download directory "
             f"{resolved!r}: it (or an ancestor) is world- or group-writable, so "
@@ -1216,6 +1221,24 @@ class Downloader:
             # second download, the archive having just passed its checksum.
             return not (extract and unzipdir and not os.path.isdir(unzipdir))
 
+        # Fast path before creating directories or taking the lock: allows an
+        # idempotent up-to-date check on a pre-populated read-only mount while
+        # still refusing any root or subdir another account can write to.
+        subdir_chain = [download_dir]
+        for part in info.subdir.replace("\\", "/").split("/"):
+            if part and part != os.curdir:
+                subdir_chain.append(os.path.join(subdir_chain[-1], part))
+        if (
+            not force
+            and all(pathsec.is_trusted_data_dir(p) for p in subdir_chain)
+            and _installed_now()
+            and not _lock_exists()
+        ):
+            yield UpToDateMessage(info)
+            yield ProgressMessage(100)
+            yield FinishPackageMessage(info)
+            return
+
         # Created without a group or world write bit, and refused when another
         # account can write one: an archive swapped in there between its
         # checksum and the extraction would be installed as this account's.
@@ -1232,14 +1255,6 @@ class Downloader:
                 "install would be installed as trusted data. Make it private to "
                 "its owner (chmod go-w).",
             )
-            return
-
-        # Fast path before taking the lock.
-        # Do not return "up to date" while another process still holds the install lock.
-        if not force and _installed_now() and not _lock_exists():
-            yield UpToDateMessage(info)
-            yield ProgressMessage(100)
-            yield FinishPackageMessage(info)
             return
 
         # Acquire a package-wide install lock that covers download + unzip.
@@ -1679,9 +1694,9 @@ class Downloader:
             return self.NOT_INSTALLED
         if filestat.st_size != int(info.size):
             return self.STALE
-        # An archive another account owns or can write may change after its
-        # checksum: stale, so the next download replaces it with a private one.
-        if _not_ours(filestat):
+        # An archive another account owns on a writable mount or can write may
+        # change after its checksum: stale, so the next download replaces it.
+        if _not_ours(filestat) and not pathsec.is_trusted_data_file(filepath):
             return self.STALE
 
         # An archive another account installed is private to it (0600): this
@@ -1744,7 +1759,12 @@ class Downloader:
         if (
             not stat.S_ISDIR(top.st_mode)
             or getattr(top, "st_reparse_tag", 0)
-            or _not_ours(top)
+            or (
+                _not_ours(top)
+                and not pathsec._trusted_data_stat(
+                    top, readonly_mount=pathsec.is_readonly_mount(unzipdir)
+                )
+            )
         ):
             return self.STALE
 
@@ -1756,8 +1776,9 @@ class Downloader:
         unzipped_size = 0
         for d, dirs, files in os.walk(unzipdir):
             for name in dirs + files:
+                entry = os.path.join(d, name)
                 try:
-                    st = os.lstat(os.path.join(d, name))
+                    st = os.lstat(entry)
                 except OSError:
                     return self.STALE
                 if (
@@ -1765,7 +1786,12 @@ class Downloader:
                     or getattr(st, "st_reparse_tag", 0)
                     or not (stat.S_ISREG(st.st_mode) or stat.S_ISDIR(st.st_mode))
                     or (stat.S_ISREG(st.st_mode) and st.st_nlink > 1)
-                    or _not_ours(st)
+                ):
+                    return self.STALE
+                if _not_ours(st) and not pathsec._trusted_data_stat(
+                    st,
+                    readonly_mount=not (st.st_mode & (stat.S_IWGRP | stat.S_IWOTH))
+                    and pathsec.is_readonly_mount(entry),
                 ):
                     return self.STALE
                 if stat.S_ISREG(st.st_mode):

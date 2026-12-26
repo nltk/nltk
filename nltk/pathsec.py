@@ -118,6 +118,77 @@ def _private_stat(st):
     return not (st.st_mode & (stat.S_IWGRP | stat.S_IWOTH))
 
 
+def is_readonly_mount(path_or_fd):
+    """True on POSIX when *path_or_fd* resides on a read-only mount (``ST_RDONLY``)."""
+    if os.name != "posix" or not hasattr(os, "statvfs") or not hasattr(os, "ST_RDONLY"):
+        return False
+    try:
+        return bool(os.statvfs(path_or_fd).f_flag & os.ST_RDONLY)
+    except (OSError, ValueError):
+        return False
+
+
+def _trusted_data_stat(st, *, readonly_mount=False):
+    """POSIX read-trust predicate for an installed data file or directory.
+
+    Matches :func:`_private_stat` on writable mounts; on a read-only mount
+    (``ST_RDONLY``, e.g. EROFS, SquashFS, ``fuse-overlayfs -o ro``, or a
+    read-only container volume built by a non-root service account), any owner
+    is accepted provided no group or world write bit is set.
+    """
+    if _private_stat(st):
+        return True
+    if not readonly_mount:
+        return False
+    return not (st.st_mode & (stat.S_IWGRP | stat.S_IWOTH))
+
+
+def is_trusted_data_fd(fd, st=None):
+    """True when the opened POSIX file descriptor *fd* is safe to read as data."""
+    if os.name != "posix":
+        return True
+    if st is None:
+        try:
+            st = os.fstat(fd)
+        except (OSError, ValueError):
+            return False
+    if _private_stat(st):
+        return True
+    if st.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
+        return False
+    return _trusted_data_stat(st, readonly_mount=is_readonly_mount(fd))
+
+
+def is_trusted_data_file(path):
+    """True when the regular file (or archive) at *path* is safe to read as data."""
+    if os.name != "posix":
+        try:
+            return stat.S_ISREG(os.stat(path).st_mode)
+        except (OSError, ValueError):
+            return False
+    flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0)
+    fd = None
+    try:
+        fd = os.open(path, flags)
+        st = os.fstat(fd)
+        return stat.S_ISREG(st.st_mode) and is_trusted_data_fd(fd, st)
+    except (OSError, ValueError):
+        try:
+            st = os.stat(path)
+        except (OSError, ValueError):
+            return False
+        if not stat.S_ISREG(st.st_mode):
+            return False
+        if _private_stat(st):
+            return True
+        if st.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
+            return False
+        return _trusted_data_stat(st, readonly_mount=is_readonly_mount(path))
+    finally:
+        if fd is not None:
+            os.close(fd)
+
+
 def _owner_mode_text(st):
     """The facts a refusal names: ``mode 0775, uid 501, gid 80``."""
     return f"mode {stat.S_IMODE(st.st_mode):04o}, uid {st.st_uid}, gid {st.st_gid}"
@@ -235,6 +306,41 @@ def is_private_dir(path):
     # group- nor world-writable, which would let another account write into or
     # replace it. Windows: the per-user profile ACLs stand in for the mode.
     return _private_dir_problem(path) is None
+
+
+def is_trusted_data_dir(path):
+    """Return True if *path* is a directory safe to read NLTK data from.
+
+    Accepts every directory :func:`is_private_dir` accepts, plus on POSIX a
+    non-group/world-writable directory on a read-only mount (``ST_RDONLY``)
+    regardless of ``st_uid``. Write and staging destinations still require
+    :func:`is_private_dir`.
+    """
+    if os.name != "posix":
+        return is_private_dir(path)
+    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_CLOEXEC", 0)
+    fd = None
+    try:
+        fd = os.open(path, flags)
+        st = os.fstat(fd)
+        if not stat.S_ISDIR(st.st_mode):
+            return False
+        return is_trusted_data_fd(fd, st)
+    except (OSError, ValueError):
+        try:
+            st = os.stat(path)
+        except (OSError, ValueError):
+            return False
+        if not stat.S_ISDIR(st.st_mode):
+            return False
+        if _private_stat(st):
+            return True
+        if st.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
+            return False
+        return _trusted_data_stat(st, readonly_mount=is_readonly_mount(path))
+    finally:
+        if fd is not None:
+            os.close(fd)
 
 
 def _resolve_private(path, _hops=0, why=None, _link=None):
@@ -1262,11 +1368,12 @@ def _reject_oversize(st, raw, context, max_bytes):
         )
 
 
-def _reject_tamperable(st, raw, context, require_private):
+def _reject_tamperable(st, raw, context, require_private, fd=None):
     """POSIX: refuse a file another local user could plant or swap. ``st`` is the
     fstat of the already-opened (O_NOFOLLOW) fd, so the owner/mode checked is the
     file the tool will read, not a re-resolved name (CWE-426/CWE-732)."""
-    if require_private and os.name == "posix" and not _private_stat(st):
+    trusted = is_trusted_data_fd(fd, st) if fd is not None else _private_stat(st)
+    if require_private and os.name == "posix" and not trusted:
         raise PermissionError(
             f"Security Violation [{context}]: file {raw!r} is group/world-writable "
             f"or not owned by you or root; another local user could plant or swap "
@@ -1355,7 +1462,7 @@ def _reject_unsafe_open(
                 "may live outside the sandbox (CWE-59)"
             )
         _reject_oversize(st, raw, context, max_bytes)
-        _reject_tamperable(st, raw, context, require_private)
+        _reject_tamperable(st, raw, context, require_private, fd=fd)
         actual = _fd_realpath(fd)
         validate_path(
             actual if actual is not None else os.path.realpath(raw), context=context
@@ -1460,7 +1567,9 @@ def _reject_tamperable_dir(raw, context):
     # is assumed, so ownership is audited on POSIX only; the bounded walk below
     # (planted links or junctions, non-regular entries, size) runs everywhere.
     check_owner = os.name == "posix"
-    if check_owner and not _private_stat(top):
+    if check_owner and not _trusted_data_stat(
+        top, readonly_mount=not _private_stat(top) and is_readonly_mount(leaf)
+    ):
         _refuse(raw, "is group/world-writable or not owned by you or root")
     seen = 0
     for dirpath, dirnames, filenames in os.walk(leaf, followlinks=False):
@@ -1488,8 +1597,19 @@ def _reject_tamperable_dir(raw, context):
                     f"is a hardlink (st_nlink={st.st_nlink}) that may alias an "
                     "inode outside the data roots",
                 )
-            if check_owner and not _private_stat(st):
-                _refuse(entry, "is group/world-writable or not owned by you or root")
+            if (
+                check_owner
+                and not _private_stat(st)
+                and not _trusted_data_stat(
+                    st,
+                    readonly_mount=not (st.st_mode & (stat.S_IWGRP | stat.S_IWOTH))
+                    and is_readonly_mount(entry),
+                )
+            ):
+                _refuse(
+                    entry,
+                    "is group/world-writable or not owned by you or root",
+                )
 
 
 def open_package_resource(
@@ -3128,6 +3248,10 @@ __all__ = [
     "urlopen",
     "ZipFile",
     "ENFORCE",
+    "is_readonly_mount",
+    "is_trusted_data_dir",
+    "is_trusted_data_file",
+    "is_trusted_data_fd",
     "validate_private_dir",
     "validate_name_fragment",
     "make_private_dir",
