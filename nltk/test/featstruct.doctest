@@ -7,10 +7,6 @@
     >>> from nltk.featstruct import FeatStruct
     >>> from nltk.sem.logic import Variable, VariableExpression, Expression
 
-.. note:: For now, featstruct uses the older lambdalogic semantics
-   module.  Eventually, it should be updated to use the new first
-   order predicate logic module.
-
 Overview
 ~~~~~~~~
 A feature structure is a mapping from feature identifiers to feature
