@@ -1394,7 +1394,7 @@ class RegexpChunkApp:
             precision = recall = fscore = "Not finished evaluation yet"
 
         with open(
-            filename, "w"
+            filename, "w", encoding="utf-8"
         ) as outfile:  # sandboxed-open ok: operator-chosen GUI file path
             outfile.write(
                 self.SAVE_GRAMMAR_TEMPLATE
@@ -1417,7 +1417,7 @@ class RegexpChunkApp:
         self.grammarbox.delete("1.0", "end")
         self.update()
         with open(
-            filename
+            filename, encoding="utf-8"
         ) as infile:  # sandboxed-open ok: operator-chosen GUI file path
             grammar = infile.read()
         grammar = redos.sub(
@@ -1434,7 +1434,7 @@ class RegexpChunkApp:
                 return
 
         with open(
-            filename, "w"
+            filename, "w", encoding="utf-8"
         ) as outfile:  # sandboxed-open ok: operator-chosen GUI file path
             outfile.write("# Regexp Chunk Parsing Grammar History\n")
             outfile.write("# Saved %s\n" % time.ctime())
