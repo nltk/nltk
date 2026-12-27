@@ -2380,7 +2380,7 @@ class ChartParserApp:
                     grammar = _load_chart_pickle(infile)
             else:
                 with open(
-                    filename
+                    filename, encoding="utf-8"
                 ) as infile:  # sandboxed-open ok: operator-chosen GUI file path
                     grammar = CFG.fromstring(infile.read())
             self.set_grammar(grammar)
@@ -2401,7 +2401,7 @@ class ChartParserApp:
                     pickle_dump((self._chart, self._tokens), outfile)
             else:
                 with open(
-                    filename, "w"
+                    filename, "w", encoding="utf-8"
                 ) as outfile:  # sandboxed-open ok: operator-chosen GUI file path
                     prods = self._grammar.productions()
                     start = [p for p in prods if p.lhs() == self._grammar.start()]
