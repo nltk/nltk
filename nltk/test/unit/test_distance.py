@@ -9,6 +9,7 @@ from nltk.metrics.distance import (
     custom_distance,
     edit_distance,
     edit_distance_align,
+    fractional_presence,
     jaccard_distance,
     jaro_similarity,
     jaro_winkler_similarity,
@@ -518,3 +519,18 @@ class TestSetDistances:
     def test_masi_distance_one_empty(self):
         assert masi_distance(set(), {1, 2}) == 1.0
         assert masi_distance({1, 2}, set()) == 1.0
+
+    @pytest.mark.parametrize(
+        "left,right,expected",
+        [
+            (set(), set(), 0.0),
+            ({"a"}, set(), 1.0),
+            (set(), {"a", "b"}, 0.5),
+            ({"b"}, set(), 0.0),
+            ({"a"}, {"a", "b"}, 0.5),
+        ],
+    )
+    def test_fractional_presence(self, left, right, expected):
+        distance = fractional_presence("a")
+        assert distance(left, right) == expected
+        assert distance(right, left) == expected
