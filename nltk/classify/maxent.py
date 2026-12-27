@@ -88,16 +88,17 @@ class MaxentClassifier(ClassifierI):
     set of "weights", which are used to combine the joint-features
     that are generated from a featureset by an "encoding".  In
     particular, the encoding maps each ``(featureset, label)`` pair to
-    a vector.  The probability of each label is then computed using
-    the following equation::
+    a sparse vector of ``(index, value)`` pairs.  With the default
+    base-2 logarithmic weights, the score of a label for featureset
+    ``fs`` is::
 
-                                dotprod(weights, encode(fs,label))
-      prob(fs|label) = ---------------------------------------------------
-                       sum(dotprod(weights, encode(fs,l)) for l in labels)
+      score(fs, label) = 2 ** sum(weights[i] * v for i, v in encode(fs, label))
 
-    Where ``dotprod`` is the dot product::
+    With non-logarithmic weights, the score is the product of
+    ``weights[i] ** v`` over the same pairs.  The conditional probability
+    of a label is its score normalized over all labels::
 
-      dotprod(a,b) = sum(x*y for (x,y) in zip(a,b))
+      prob(label | fs) = score(fs, label) / sum(score(fs, l) for l in labels)
     """
 
     def __init__(self, encoding, weights, logarithmic=True):
