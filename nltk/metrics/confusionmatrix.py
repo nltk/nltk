@@ -177,7 +177,7 @@ class ConfusionMatrix:
             values = values[:truncate]
 
         if values_in_chart:
-            value_strings = ["%s" % val for val in values]
+            value_strings = [str(val) for val in values]
         else:
             value_strings = [str(n + 1) for n in range(len(values))]
 

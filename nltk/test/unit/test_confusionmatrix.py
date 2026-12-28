@@ -20,6 +20,14 @@ _REF = "DET NN VB DET JJ NN NN IN DET NN".split()
 _TEST = "DET VB VB DET NN NN NN IN DET NN".split()
 
 
+def test_pretty_format_tuple_labels():
+    labels = [("dog", "NN"), ("run", "VB")]
+    cm = ConfusionMatrix(labels, labels)
+    assert cm.pretty_format() == ConfusionMatrix(
+        list(map(str, labels)), list(map(str, labels))
+    ).pretty_format()
+
+
 def test_storage_is_sparse():
     cm = ConfusionMatrix(_REF, _TEST)
     assert isinstance(cm._confusion, dict)
