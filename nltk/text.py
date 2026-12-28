@@ -93,8 +93,9 @@ class ContextIndex:
         return scores
 
     def similar_words(self, word, n=20):
+        word = self._key(word)
         scores = defaultdict(int)
-        for c in self._word_to_contexts[self._key(word)]:
+        for c in self._word_to_contexts[word]:
             for w in self._context_to_words[c]:
                 if w != word:
                     scores[w] += (
