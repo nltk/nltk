@@ -74,6 +74,12 @@ except ImportError:
 
 LOG2 = math.log(2)
 
+#: Cost assigned when an alignment probability rounds to zero. The C reference
+#: implementation returns 2500 on its -100 * log probability scale, so the
+#: natural-log equivalent is 25. Without this, an infinite cost makes
+#: :func:`align_blocks` reset the cell cost to 0 and lose valid links.
+BIG_DISTANCE = 25
+
 #: Maximum number of blocks (sentences) accepted per side by :func:`align_blocks`.
 #: The alignment runs an ``O(n*m)`` double loop and, crucially, stores a
 #: ``backlinks[(i, j)]`` entry for *every* cell without ever pruning that dict, so
@@ -154,7 +160,12 @@ def align_log_prob(i, j, source_sents, target_sents, alignment, params):
     except ZeroDivisionError:
         return float("-inf")
 
-    return -(LOG2 + norm_logsf(abs(delta)) + math.log(params.PRIORS[alignment]))
+    log_probability = (
+        LOG2 + norm_logsf(abs(delta)) + math.log(params.PRIORS[alignment])
+    )
+    if math.isinf(log_probability):
+        return BIG_DISTANCE
+    return -log_probability
 
 
 def align_blocks(source_sents_lens, target_sents_lens, params=LanguageIndependent):
