@@ -921,6 +921,20 @@ class TestTokenize:
         # unpack generator, ensure that no error is raised
         list(obj._tokenize_words("test"))
 
+    def test_punkt_update_sentence_endings(self):
+        class CustomVars(punkt.PunktLanguageVars):
+            sent_end_chars = (".",)
+
+        language = CustomVars()
+        tokenizer = punkt.PunktSentenceTokenizer(lang_vars=language)
+        text = "First; Second."
+        assert tokenizer.tokenize(text) == [text]
+        assert language.word_tokenize("First!") == ["First!"]
+
+        CustomVars.sent_end_chars = (".", ";", "!")
+        assert tokenizer.tokenize(text) == ["First;", "Second."]
+        assert language.word_tokenize("First!") == ["First", "!"]
+
     def test_punkt_tokenize_custom_lang_vars(self):
         # Create LangVars including a full stop end character as used in Bengali
         class BengaliLanguageVars(punkt.PunktLanguageVars):

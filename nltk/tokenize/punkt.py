@@ -307,10 +307,10 @@ class PunktLanguageVars:
 
     def _word_tokenizer_re(self):
         """Compiles and returns a regular expression for word tokenization"""
-        try:
-            return self._re_word_tokenizer
-        except AttributeError:
-            self._re_word_tokenizer = redos.compile(
+        endings = tuple(self.sent_end_chars)
+        cached = getattr(self, "_re_word_tokenizer", None)
+        if cached is None or cached[0] != endings:
+            pattern = redos.compile(
                 self._word_tokenize_fmt
                 % {
                     "NonWord": self._re_non_word_chars,
@@ -319,7 +319,9 @@ class PunktLanguageVars:
                 },
                 re.UNICODE | re.VERBOSE,
             )
-            return self._re_word_tokenizer
+            self._re_word_tokenizer = (endings, pattern)
+            return pattern
+        return cached[1]
 
     def word_tokenize(self, s):
         """Tokenize a string to split off punctuation other than periods"""
@@ -339,10 +341,10 @@ class PunktLanguageVars:
     def period_context_re(self):
         """Compiles and returns a regular expression to find contexts
         including possible sentence boundaries."""
-        try:
-            return self._re_period_context
-        except AttributeError:
-            self._re_period_context = redos.compile(
+        endings = tuple(self.sent_end_chars)
+        cached = getattr(self, "_re_period_context", None)
+        if cached is None or cached[0] != endings:
+            pattern = redos.compile(
                 self._period_context_fmt
                 % {
                     "NonWord": self._re_non_word_chars,
@@ -350,7 +352,9 @@ class PunktLanguageVars:
                 },
                 re.UNICODE | re.VERBOSE,
             )
-            return self._re_period_context
+            self._re_period_context = (endings, pattern)
+            return pattern
+        return cached[1]
 
 
 _re_non_punct = redos.compile(r"[^\W\d]", re.UNICODE)
