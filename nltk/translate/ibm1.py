@@ -202,9 +202,14 @@ class IBMModel1(IBMModel):
 
     def prob_t_a_given_s(self, alignment_info):
         """
-        Probability of target sentence and an alignment given the
-        source sentence
+        Probability of the target sentence and alignment given the
+        source sentence and target length.
+
+        Model 1 assigns each target word uniformly to a source position,
+        including NULL. As in Model 2, the target length is given, so no
+        sentence length distribution is needed.
         """
+        position_prob = 1.0 / len(alignment_info.src_sentence)
         prob = 1.0
 
         for j, i in enumerate(alignment_info.alignment):
@@ -212,7 +217,7 @@ class IBMModel1(IBMModel):
                 continue  # skip the dummy zeroeth element
             trg_word = alignment_info.trg_sentence[j]
             src_word = alignment_info.src_sentence[i]
-            prob *= self.translation_table[trg_word][src_word]
+            prob *= position_prob * self.translation_table[trg_word][src_word]
 
         return max(prob, IBMModel.MIN_PROB)
 
