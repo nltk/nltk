@@ -69,8 +69,20 @@ class TestIBMModel1(unittest.TestCase):
 
         # assert
         lexical_translation = 0.98 * 0.98 * 0.98 * 0.98 * 0.98 * 0.98
-        expected_probability = lexical_translation
-        self.assertEqual(round(probability, 4), round(expected_probability, 4))
+        expected_probability = lexical_translation / 6**6
+        self.assertAlmostEqual(probability, expected_probability, places=12)
+
+    def test_alignment_probabilities_sum_to_marginal(self):
+        model = IBMModel1([AlignedSent(["house"], ["Haus"])], 0)
+        model.translation_table["house"][None] = 0.2
+        model.translation_table["house"]["Haus"] = 0.8
+        scores = [
+            model.prob_t_a_given_s(
+                AlignmentInfo((0, i), [None, "Haus"], ["UNUSED", "house"], None)
+            )
+            for i in (0, 1)
+        ]
+        self.assertAlmostEqual(sum(scores), 0.5)
 
     def test_generated_null_alignment_string(self):
         corpus = [
