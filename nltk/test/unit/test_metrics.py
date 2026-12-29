@@ -5,6 +5,18 @@ from nltk.metrics import (
     QuadgramAssocMeasures,
     TrigramAssocMeasures,
 )
+from nltk.metrics.scores import approxrand
+
+
+def test_approxrand_reports_the_same_significance_after_one_shuffle(capsys):
+    significance, _, _ = approxrand([1], [1], shuffles=1, verbose=True)
+    reports = [
+        line
+        for line in capsys.readouterr().out.splitlines()
+        if line.startswith("significance:")
+    ]
+    assert reports == [f"significance: {significance:f}"] * 2
+
 
 ## Test the likelihood ratio metric
 
