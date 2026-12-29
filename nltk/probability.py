@@ -166,7 +166,7 @@ class FreqDist(Counter):
         Override ``Counter.setdefault()`` to invalidate the cached N
         """
         self._N = None
-        super().setdefault(key, val)
+        return super().setdefault(key, val)
 
     def B(self):
         """
