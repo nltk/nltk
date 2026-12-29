@@ -79,6 +79,7 @@ except ImportError:
 from nltk import redos
 from nltk.metrics import accuracy
 from nltk.probability import (
+    _NINF,
     ConditionalFreqDist,
     ConditionalProbDist,
     DictionaryConditionalProbDist,
@@ -1033,30 +1034,20 @@ class HiddenMarkovModelTrainer:
 
                 logprob += lpk
 
-            # use the calculated values to update the transition and output
-            # probability values
-            for i in range(N):
-                logprob_Ai = A_numer[i] - A_denom[i]
-                logprob_Bi = B_numer[i] - B_denom[i]
+            # A state seen only at the end of a sequence emits but never
+            # transitions. Keep rows with zero expected counts unchanged,
+            # whether represented by _NINF (ProbDistI) or -np.inf (no counts).
+            for i, si in enumerate(self._states):
+                if A_denom[i] > _NINF:
+                    logprob_Ai = A_numer[i] - A_denom[i]
+                    logprob_Ai -= logsumexp2(logprob_Ai)
+                    for j, sj in enumerate(self._states):
+                        model._transitions[si].update(sj, logprob_Ai[j])
 
-                # We should normalize all probabilities (see p.391 Huang et al)
-                # Let sum(P) be K.
-                # We can divide each Pi by K to make sum(P) == 1.
-                #   Pi' = Pi/K
-                #   log2(Pi') = log2(Pi) - log2(K)
-                logprob_Ai -= logsumexp2(logprob_Ai)
-                logprob_Bi -= logsumexp2(logprob_Bi)
-
-                # update output and transition probabilities
-                si = self._states[i]
-
-                for j in range(N):
-                    sj = self._states[j]
-                    model._transitions[si].update(sj, logprob_Ai[j])
-
-                if update_outputs:
-                    for k in range(M):
-                        ok = self._symbols[k]
+                if update_outputs and B_denom[i] > _NINF:
+                    logprob_Bi = B_numer[i] - B_denom[i]
+                    logprob_Bi -= logsumexp2(logprob_Bi)
+                    for k, ok in enumerate(self._symbols):
                         model._outputs[si].update(ok, logprob_Bi[k])
 
                 # Rabiner says the priors don't need to be updated. I don't
