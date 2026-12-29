@@ -198,7 +198,11 @@ class Vocabulary:
         vocabulary."""
         return chain(
             (item for item in self.counts if item in self),
-            [self.unk_label] if self.counts else [],
+            (
+                [self.unk_label]
+                if self.counts and self.unk_label not in self.counts
+                else []
+            ),
         )
 
     def __len__(self):
