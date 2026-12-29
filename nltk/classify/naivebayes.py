@@ -31,6 +31,7 @@ sum to one:
 """
 
 from collections import defaultdict
+from math import fsum
 
 from nltk.classify.api import ClassifierI
 from nltk.probability import DictionaryProbDist, ELEProbDist, FreqDist, sum_logs
@@ -102,23 +103,19 @@ class NaiveBayesClassifier(ClassifierI):
                 # print('Ignoring unseen feature %s' % fname)
                 del featureset[fname]
 
-        # Find the log probability of each label, given the features.
-        # Start with the log probability of the label itself.
+        # Sum each label's log probabilities accurately so that changing
+        # feature order does not break ties through accumulated rounding.
         logprob = {}
         for label in self._labels:
-            logprob[label] = self._label_probdist.logprob(label)
-
-        # Then add in the log probability of features given labels.
-        for label in self._labels:
+            terms = [self._label_probdist.logprob(label)]
             for fname, fval in featureset.items():
                 if (label, fname) in self._feature_probdist:
                     feature_probs = self._feature_probdist[label, fname]
-                    logprob[label] += feature_probs.logprob(fval)
+                    terms.append(feature_probs.logprob(fval))
                 else:
-                    # nb: This case will never come up if the
-                    # classifier was created by
-                    # NaiveBayesClassifier.train().
-                    logprob[label] += sum_logs([])  # = -INF.
+                    # Only possible for a manually constructed classifier.
+                    terms.append(sum_logs([]))  # = -INF.
+            logprob[label] = fsum(terms)
 
         return DictionaryProbDist(logprob, normalize=True, log=True)
 

@@ -773,7 +773,14 @@ class DictionaryProbDist(ProbDistI):
 
     def max(self):
         if not hasattr(self, "_max"):
-            self._max = max((p, v) for (v, p) in self._prob_dict.items())[1]
+            # Compare samples only when tied for the highest probability.
+            highest = max(self._prob_dict.values())
+            winners = [v for v, p in self._prob_dict.items() if p == highest]
+            try:
+                self._max = max(winners)
+            except TypeError:
+                # Hashable samples need not be orderable.
+                self._max = winners[0]
         return self._max
 
     def samples(self):
