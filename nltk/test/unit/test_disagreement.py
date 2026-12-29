@@ -1,6 +1,6 @@
 import unittest
 
-from nltk.metrics import masi_distance
+from nltk.metrics import masi_distance, presence
 from nltk.metrics.agreement import AnnotationTask
 
 
@@ -57,6 +57,21 @@ class TestDisagreement(unittest.TestCase):
         data = [("coder1", "1", 1), ("coder2", "1", 1), ("coder1", "2", 2)]
         annotation_task = AnnotationTask(data)
         self.assertAlmostEqual(annotation_task.alpha(), 1.0)
+
+    def test_agreement_on_label_presence(self):
+        data = [
+            ("a", 1, frozenset({"x", "y"})),
+            ("b", 1, frozenset({"x"})),
+            ("a", 2, frozenset({"y"})),
+            ("b", 2, frozenset()),
+            ("a", 3, frozenset({"x"})),
+            ("b", 3, frozenset({"y"})),
+        ]
+        task = AnnotationTask(data, distance=presence("x"))
+        self.assertEqual(task.agr("a", "b", 1), 1.0)
+        self.assertEqual(task.agr("a", "b", 2), 1.0)
+        self.assertEqual(task.agr("a", "b", 3), 0.0)
+        self.assertEqual(task.Ao("a", "b"), 2 / 3)
 
     def test_perfect_agreement_coefficients(self):
         data = [

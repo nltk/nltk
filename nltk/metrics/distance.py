@@ -312,9 +312,9 @@ def interval_distance(label1, label2):
 
 
 def presence(label):
-    """Higher-order function to test presence of a given label"""
+    """Return a distance of 1.0 if exactly one annotation contains ``label``, else 0.0."""
 
-    return lambda x, y: 1.0 * ((label in x) == (label in y))
+    return lambda x, y: float((label in x) != (label in y))
 
 
 def fractional_presence(label):
