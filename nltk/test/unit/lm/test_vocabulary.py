@@ -63,6 +63,11 @@ class NgramModelVocabularyTests(unittest.TestCase):
         self.assertCountEqual(vocab_counts, list(self.vocab.counts.keys()))
         self.assertCountEqual(vocab_items, list(self.vocab))
 
+    def test_unknown_label_already_in_counts(self):
+        vocab = Vocabulary(["a", "a", "?"], unk_cutoff=2, unk_label="?")
+        self.assertCountEqual(list(vocab), ["a", "?"])
+        self.assertEqual(len(vocab), 2)
+
     def test_update_empty_vocab(self):
         empty = Vocabulary(unk_cutoff=2)
         self.assertEqual(len(empty), 0)
