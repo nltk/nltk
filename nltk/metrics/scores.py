@@ -192,7 +192,8 @@ def approxrand(a, b, **kwargs):
 
         if verbose and i % 10 == 0:
             safe_print("pseudo-statistic: %f" % pseudo_stat)
-            safe_print("significance: %f" % ((c + 1) / (i + 1)))
+            completed = i + 1
+            safe_print("significance: %f" % ((c + 1) / (completed + 1)))
             safe_print("-" * 60)
 
     significance = (c + 1) / (shuffles + 1)
