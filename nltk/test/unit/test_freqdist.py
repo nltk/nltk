@@ -12,6 +12,18 @@ def test_iterating_returns_an_iterator_ordered_by_frequency():
     assert list(distribution) == ["two", "one"]
 
 
+def test_setdefault_returns_stored_count_and_updates_total():
+    distribution = nltk.FreqDist("aab")
+    assert distribution.N() == 3
+    assert distribution.setdefault("a", 5) == 2
+    assert distribution.N() == 3
+    assert distribution.setdefault("c", 2) == 2
+    assert distribution.N() == 5
+    assert distribution.setdefault("d", 0) == 0
+    assert distribution.setdefault("d", 1) == 0
+    assert distribution.N() == 5
+
+
 @pytest.mark.parametrize("warm_cache", [False, True])
 @pytest.mark.parametrize(
     "method, args, result, remaining",
