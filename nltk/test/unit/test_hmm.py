@@ -78,6 +78,37 @@ def test_backward_probability():
     assert_array_almost_equal(wikipedia_results, bp, 4)
 
 
+def test_baum_welch_single_observation():
+    from numpy.testing import assert_allclose
+
+    model, _, _, seq = _wikipedia_example_hmm()
+    transitions = model._transitions_matrix()
+    trainer = hmm.HiddenMarkovModelTrainer()
+    trainer.train_unsupervised([seq[:1]], model=model, max_iterations=1)
+
+    # One observation contributes emission counts but no transitions.
+    assert_allclose(model._transitions_matrix(), transitions)
+    assert model.probability(seq[:2]) == pytest.approx(1.0)
+
+
+@pytest.mark.parametrize("length", [1, 2])
+def test_baum_welch_state_without_outgoing_transitions(length):
+    from nltk.probability import DictionaryProbDist
+
+    model, _, _, seq = _wikipedia_example_hmm()
+    model._priors = DictionaryProbDist({"rain": 1.0, "no rain": 0.0})
+    trainer = hmm.HiddenMarkovModelTrainer()
+    trainer.train_unsupervised([seq[:length]], model=model, max_iterations=1)
+
+    # The dry state can occur only at the second observation, if present.
+    assert model._transitions["no rain"].prob("rain") == pytest.approx(0.3)
+    emission = model._outputs["no rain"].prob("umbrella")
+    assert emission == pytest.approx(0.2 if length == 1 else 1.0)
+    if length == 2:
+        # The first transition is proportional to 0.7 * 0.9 and 0.3 * 0.2.
+        assert model._transitions["rain"].prob("rain") == pytest.approx(21 / 23)
+
+
 def test_best_path_matches_simple():
     model, states, symbols = hmm._market_hmm_example()
     for seq in (["up"], ["up", "up", "down"], ["up", "down", "down", "up"]):

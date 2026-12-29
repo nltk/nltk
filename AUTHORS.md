@@ -201,6 +201,7 @@
 - isnowfy
 - onesandzeros
 - pquentin
+- Raysance
 - wvanlint
 - Álvaro Justen <https://github.com/turicas>
 - bjut-hz
