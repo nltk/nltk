@@ -47,3 +47,74 @@ class ChomskyNormalFormForCFGTest(unittest.TestCase):
         grammar = grammar.chomsky_normal_form(flexible=True)
         self.assertTrue(grammar.is_flexible_chomsky_normal_form())
         self.assertFalse(grammar.is_chomsky_normal_form())
+
+    def test_distinct_punctuation_and_case_terminals_do_not_merge(self):
+        from nltk.parse import ChartParser
+
+        grammar = CFG.fromstring(
+            """
+            S -> Q A | D A | C
+            Q -> N "?"
+            D -> N "."
+            N -> "n"
+            A -> "yes" "!"
+            C -> "The" N | "the" N
+            """
+        )
+        cnf = grammar.chomsky_normal_form()
+        self.assertTrue(cnf.is_chomsky_normal_form())
+
+        orig_parser = ChartParser(grammar)
+        cnf_parser = ChartParser(cnf)
+        for sent in (
+            ["n", "!", "yes", "?"],
+            ["n", ".", "yes", "?"],
+            ["n", "?", "yes", "!"],
+            ["n", ".", "yes", "!"],
+            ["The", "n"],
+            ["the", "n"],
+        ):
+            self.assertEqual(
+                bool(list(orig_parser.parse(sent))),
+                bool(list(cnf_parser.parse(sent))),
+                f"Language mismatch on {sent}",
+            )
+
+    def test_long_rule_with_leading_terminal_does_not_crash(self):
+        from nltk.parse import ChartParser
+
+        grammar = CFG.fromstring(
+            """
+            S -> "a" B "c"
+            B -> "b"
+            """
+        )
+        cnf = grammar.chomsky_normal_form()
+        self.assertTrue(cnf.is_chomsky_normal_form())
+        self.assertTrue(list(ChartParser(cnf).parse(["a", "b", "c"])))
+        self.assertFalse(list(ChartParser(cnf).parse(["a", "b", "a"])))
+
+    def test_no_collision_between_terminal_dummy_and_binarize_symbol(self):
+        from nltk.parse import ChartParser
+
+        grammar = CFG.fromstring(
+            """
+            S -> A "s"
+            A -> A "a" S | "x"
+            """
+        )
+        cnf = grammar.chomsky_normal_form()
+        self.assertTrue(cnf.is_chomsky_normal_form())
+        orig_parser = ChartParser(grammar)
+        cnf_parser = ChartParser(cnf)
+        for sent in (
+            ["x", "s"],
+            ["x", "a", "x", "s", "s"],
+            ["a", "s"],
+            ["x", "a", "s"],
+        ):
+            self.assertEqual(
+                bool(list(orig_parser.parse(sent))),
+                bool(list(cnf_parser.parse(sent))),
+                f"Language mismatch on {sent}",
+            )
