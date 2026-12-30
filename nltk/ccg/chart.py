@@ -71,6 +71,16 @@ class CCGEdge(EdgeI):
         self._rule = rule
         self._comparison_key = (span, categ, rule)
 
+    def __lt__(self, other):
+        # Combinators have no order of their own, so compare their names.
+        if self.__class__ is other.__class__:
+            return (self._span, self._categ, str(self._rule)) < (
+                other._span,
+                other._categ,
+                str(other._rule),
+            )
+        return super().__lt__(other)
+
     # Accessors
     def lhs(self):
         return self._categ
@@ -85,7 +95,7 @@ class CCGEdge(EdgeI):
         return self._span[1]
 
     def length(self):
-        return self._span[1] - self.span[0]
+        return self._span[1] - self._span[0]
 
     def rhs(self):
         return ()
