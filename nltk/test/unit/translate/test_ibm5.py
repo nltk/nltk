@@ -24,15 +24,32 @@ class TestIBMModel5(unittest.TestCase):
         model5.set_uniform_probabilities(corpus)
 
         # assert
-        # number of vacancy difference values =
-        #     2 * number of words in longest target sentence
-        expected_prob = 1.0 / (2 * 4)
-
+        # number of vacancy difference values = 2 * max_v
         # examine the boundary values for (dv, max_v, trg_class)
-        self.assertEqual(model5.head_vacancy_table[4][4][0], expected_prob)
-        self.assertEqual(model5.head_vacancy_table[-3][1][2], expected_prob)
-        self.assertEqual(model5.non_head_vacancy_table[4][4][0], expected_prob)
-        self.assertEqual(model5.non_head_vacancy_table[-3][1][2], expected_prob)
+        self.assertEqual(model5.head_vacancy_table[4][4][0], 1 / (2 * 4))
+        self.assertEqual(model5.head_vacancy_table[-3][1][2], 1 / (2 * 1))
+        self.assertEqual(model5.non_head_vacancy_table[4][4][0], 1 / (2 * 4))
+        self.assertEqual(model5.non_head_vacancy_table[-3][1][2], 1 / (2 * 1))
+
+    def test_set_uniform_vacancy_probabilities_sum_to_one(self):
+        # arrange
+        src_classes = {"schinken": 0, "eier": 0, "spam": 1}
+        trg_classes = {"ham": 0, "eggs": 1, "spam": 2}
+        corpus = [
+            AlignedSent(["ham", "eggs"], ["schinken", "schinken", "eier"]),
+            AlignedSent(["spam", "spam", "spam", "spam"], ["spam", "spam"]),
+        ]
+        model5 = IBMModel5(corpus, 0, src_classes, trg_classes)
+
+        # act
+        model5.set_uniform_probabilities(corpus)
+
+        # assert
+        # dv ranges from 1 - max_v to max_v
+        for table in (model5.head_vacancy_table, model5.non_head_vacancy_table):
+            for max_v in range(1, 5):
+                total = sum(table[dv][max_v][0] for dv in range(1 - max_v, max_v + 1))
+                self.assertAlmostEqual(total, 1.0)
 
     def test_set_uniform_vacancy_probabilities_of_non_domain_values(self):
         # arrange

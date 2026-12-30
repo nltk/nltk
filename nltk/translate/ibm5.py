@@ -296,17 +296,17 @@ class IBMModel5(IBMModel):
             )  # unsafe-print ok: literal text with a numeric vocabulary or length bound
 
         for max_v in range(1, max_m + 1):
+            # Bind the value now: the tables outlive this loop, so a closure over
+            # the loop variable would give every max_v the value of the last one.
+            def initial_prob(prob=1 / (2 * max_v)):
+                return prob
+
             for dv in range(1, max_m + 1):
-                initial_prob = 1 / (2 * max_v)
-                self.head_vacancy_table[dv][max_v] = defaultdict(lambda: initial_prob)
-                self.head_vacancy_table[-(dv - 1)][max_v] = defaultdict(
-                    lambda: initial_prob
-                )
-                self.non_head_vacancy_table[dv][max_v] = defaultdict(
-                    lambda: initial_prob
-                )
+                self.head_vacancy_table[dv][max_v] = defaultdict(initial_prob)
+                self.head_vacancy_table[-(dv - 1)][max_v] = defaultdict(initial_prob)
+                self.non_head_vacancy_table[dv][max_v] = defaultdict(initial_prob)
                 self.non_head_vacancy_table[-(dv - 1)][max_v] = defaultdict(
-                    lambda: initial_prob
+                    initial_prob
                 )
 
     def train(self, parallel_corpus):
