@@ -77,6 +77,31 @@ def _run_in_process(target):
     return True, status, payload
 
 
+def test_none_label_gets_its_own_row_and_column():
+    # A tagger without a backoff returns None for unseen words, so None has
+    # to work as a label on either side instead of crashing the sort.
+    cm = ConfusionMatrix(["DT", "NN"], ["DT", None])
+    assert cm["NN", None] == 1
+    assert cm.recall("NN") == 0.0
+    assert cm.precision(None) == 0.0
+    assert "None" in cm.evaluate()
+    assert "None" in cm.pretty_format()
+
+    cm = ConfusionMatrix(["DT", None], ["DT", "NN"])
+    assert cm[None, "NN"] == 1
+    assert "None" in cm.evaluate()
+
+
+def test_tagger_evaluation_with_none_predictions():
+    from nltk.tag import UnigramTagger
+
+    tagger = UnigramTagger([[("the", "DT"), ("cat", "NN")]])
+    test = [[("the", "DT"), ("dog", "NN")]]
+    assert tagger.accuracy(test) == 0.5
+    assert "None" in tagger.evaluate_per_tag(test)
+    assert tagger.confusion(test)["NN", None] == 1
+
+
 def test_all_distinct_input_does_not_allocate_dense_matrix():
     """An all-distinct sequence must not allocate a dense V x V matrix."""
     finished, status, peak = _run_in_process(_alloc_worker)
