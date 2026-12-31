@@ -6,6 +6,16 @@ from nltk.util import skipgrams
 class TestSkipgrams(unittest.TestCase):
     """Unit tests for nltk.util.skipgrams, including CVE-2026-14595 mitigation."""
 
+    def test_unigrams_do_not_read_ahead(self):
+        tokens = iter(["first", "second", "third", "fourth"])
+        grams = skipgrams(tokens, n=1, k=2)
+        self.assertEqual(next(grams), ("first",))
+        self.assertEqual(next(tokens), "second")
+
+    def test_unigrams_preserve_tokens_with_padding(self):
+        grams = skipgrams(iter([None, "word"]), n=1, k=3, pad_left=True, pad_right=True)
+        self.assertEqual(list(grams), [(None,), ("word",)])
+
     def test_skipgrams_basic(self):
         """Test standard skipgram generation with benign inputs."""
         tokens = ["Insurgents", "killed", "in", "ongoing", "fighting"]
