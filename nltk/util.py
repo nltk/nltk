@@ -1289,9 +1289,10 @@ def skipgrams(sequence, n, k, **kwargs):
     if n == 1:
         if "pad_left" in kwargs or "pad_right" in kwargs:
             sequence = pad_sequence(sequence, n, **kwargs)
-        for ngram in ngrams(sequence, 1 + k, pad_right=True, right_pad_symbol=object()):
-            if ngram[0] is not object():
-                yield (ngram[0],)
+        # A unigram has no gap to skip. Looking ahead would consume tokens
+        # the caller may still need when only taking a prefix.
+        for token in sequence:
+            yield (token,)
         return
 
     # Pre-check bounds before math.comb to prevent big-integer performance spikes on huge inputs
