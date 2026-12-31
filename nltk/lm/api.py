@@ -11,6 +11,7 @@ import random
 import warnings
 from abc import ABCMeta, abstractmethod
 from bisect import bisect
+from collections import deque
 from itertools import accumulate
 
 from nltk.lm.counter import NgramCounter
@@ -204,15 +205,11 @@ class LanguageModel(metaclass=ABCMeta):
         'b'
 
         """
-        text_seed = [] if text_seed is None else list(text_seed)
+        # A unigram model has no history, even when a seed is supplied.
+        history = deque(() if text_seed is None else text_seed, maxlen=self.order - 1)
         random_generator = _random_generator(random_seed)
-        # This is the base recursion case.
         if num_words == 1:
-            context = (
-                text_seed[-self.order + 1 :]
-                if len(text_seed) >= self.order
-                else text_seed
-            )
+            context = list(history)
             samples = self.context_counts(self.vocab.lookup(context))
             while context and not samples:
                 context = context[1:] if len(context) > 1 else []
@@ -229,11 +226,9 @@ class LanguageModel(metaclass=ABCMeta):
         # We build up text one word at a time using the preceding context.
         generated = []
         for _ in range(num_words):
-            generated.append(
-                self.generate(
-                    num_words=1,
-                    text_seed=text_seed + generated,
-                    random_seed=random_generator,
-                )
+            word = self.generate(
+                num_words=1, text_seed=history, random_seed=random_generator
             )
+            generated.append(word)
+            history.append(word)
         return generated

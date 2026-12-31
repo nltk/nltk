@@ -569,6 +569,16 @@ def test_sums_to_1(model_fixture, context, request):
 ###############################################################################
 
 
+def test_unigram_generation_does_not_create_higher_order_counts(vocabulary):
+    model = MLE(1, vocabulary=vocabulary)
+    model.fit([[("a",), ("b",), ("a",)]])
+    seed = iter(["a", "b", "c"])
+    assert model.generate(6, text_seed=seed, random_seed=3) == model.generate(
+        6, random_seed=3
+    )
+    assert len(model.counts) == 1
+
+
 def test_generate_one_no_context(mle_trigram_model):
     assert mle_trigram_model.generate(random_seed=3) == "<UNK>"
 
