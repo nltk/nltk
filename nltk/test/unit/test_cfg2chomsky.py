@@ -63,9 +63,7 @@ class ChomskyNormalFormForCFGTest(unittest.TestCase):
         cnf = grammar.chomsky_normal_form()
         self.assertEqual(list(ChartParser(cnf).parse("n ! yes ?".split())), [])
         self.assertEqual(list(ChartParser(cnf).parse("n ! yes .".split())), [])
-        self.assertEqual(
-            len(list(ChartParser(cnf).parse("n yes !".split()))), 0
-        )
+        self.assertEqual(len(list(ChartParser(cnf).parse("n yes !".split()))), 0)
 
         grammar = CFG.fromstring(
             """
