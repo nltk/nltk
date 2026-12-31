@@ -56,7 +56,10 @@ class ConfusionMatrix:
 
             values = sorted(set(reference + test), key=key)
         else:
-            values = sorted(set(reference + test))
+            # None is a real label here (e.g. a tagger with no backoff returns
+            # it for unseen words), but it can't be compared with strings, so
+            # sort it after every other value instead of crashing.
+            values = sorted(set(reference + test), key=lambda v: (v is None, v))
 
         # Construct a value->index dictionary
         indices = {val: i for (i, val) in enumerate(values)}
@@ -135,7 +138,7 @@ class ConfusionMatrix:
         value ``lj`` was given.
         :rtype: int
         """
-        (li, lj) = li_lj_tuple
+        li, lj = li_lj_tuple
         i = self._indices[li]
         j = self._indices[lj]
         return self._confusion.get((i, j), 0)
@@ -365,7 +368,7 @@ class ConfusionMatrix:
         if truncate:
             tags = tags[:truncate]
 
-        tag_column_len = max(max(len(tag) for tag in tags), 3)
+        tag_column_len = max(max(len(str(tag)) for tag in tags), 3)
 
         # Construct the header
         s = (
@@ -376,7 +379,7 @@ class ConfusionMatrix:
         # Construct the body
         for tag in tags:
             s += (
-                f"{tag:>{tag_column_len}} | "
+                f"{tag!s:>{tag_column_len}} | "
                 f"{self.precision(tag):<6.4f} | "
                 f"{self.recall(tag):<6.4f} | "
                 f"{self.f_measure(tag, alpha=alpha):.4f}\n"
