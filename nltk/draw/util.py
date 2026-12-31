@@ -2509,7 +2509,7 @@ class MutableOptionMenu(Menubutton):
 
     def __getitem__(self, name):
         if name == "menu":
-            return self.__menu
+            return self._menu
         return Widget.__getitem__(self, name)
 
     def destroy(self):
