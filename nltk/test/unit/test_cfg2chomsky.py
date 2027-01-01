@@ -118,3 +118,26 @@ class ChomskyNormalFormForCFGTest(unittest.TestCase):
                 bool(list(cnf_parser.parse(sent))),
                 f"Language mismatch on {sent}",
             )
+
+    def test_binarize_distinguishes_terminal_and_nonterminal_with_same_name(self):
+        grammar = CFG.fromstring(
+            """
+            S -> A
+            A -> B C D
+            A -> 'B' E F
+            B -> 'b'
+            C -> 'c'
+            D -> 'd'
+            E -> 'e'
+            F -> 'f'
+            """
+        )
+        binarized = CFG.binarize(grammar)
+        a_rhs_tails = {
+            prod.rhs()[0]: prod.rhs()[1]
+            for prod in binarized.productions(lhs=grammar.start().__class__("A"))
+        }
+        self.assertEqual(len(a_rhs_tails), 2)
+        nt_tail = a_rhs_tails[grammar.start().__class__("B")]
+        term_tail = a_rhs_tails["B"]
+        self.assertNotEqual(nt_tail, term_tail)

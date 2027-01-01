@@ -796,6 +796,16 @@ class CFG:
         n_grammar = CFG(grammar.start(), result)
         return n_grammar
 
+    @staticmethod
+    def _used_nonterminal_symbols(grammar):
+        used = {grammar.start().symbol()}
+        for rule in grammar.productions():
+            used.add(rule.lhs().symbol())
+            for sym in rule.rhs():
+                if is_nonterminal(sym):
+                    used.add(sym.symbol())
+        return used
+
     @classmethod
     def binarize(cls, grammar, padding="@$@"):
         """
@@ -810,12 +820,7 @@ class CFG:
                 A@$@B => C D
         """
         result = []
-        existing_symbols = {grammar.start().symbol()}
-        for rule in grammar.productions():
-            existing_symbols.add(rule.lhs().symbol())
-            for sym in rule.rhs():
-                if is_nonterminal(sym):
-                    existing_symbols.add(sym.symbol())
+        existing_symbols = cls._used_nonterminal_symbols(grammar)
 
         pair_symbols = {}
         for rule in grammar.productions():
@@ -824,8 +829,9 @@ class CFG:
                 left_side = rule.lhs()
                 for k in range(0, len(rule.rhs()) - 2):
                     tsym = rule.rhs()[k]
-                    tsym_name = tsym.symbol() if is_nonterminal(tsym) else str(tsym)
-                    pair_key = (left_side.symbol(), tsym_name)
+                    tsym_is_nt = is_nonterminal(tsym)
+                    tsym_name = tsym.symbol() if tsym_is_nt else str(tsym)
+                    pair_key = (left_side.symbol(), tsym_is_nt, tsym_name)
                     if pair_key not in pair_symbols:
                         base_name = left_side.symbol() + padding + tsym_name
                         sym_name = base_name
@@ -883,12 +889,7 @@ class CFG:
         """
         result = []
         dummy_nonterms = {}
-        used_symbols = {grammar.start().symbol()}
-        for rule in grammar.productions():
-            used_symbols.add(rule.lhs().symbol())
-            for sym in rule.rhs():
-                if is_nonterminal(sym):
-                    used_symbols.add(sym.symbol())
+        used_symbols = cls._used_nonterminal_symbols(grammar)
 
         for rule in grammar.productions():
             if not rule.is_lexical() or len(rule.rhs()) <= 1:
