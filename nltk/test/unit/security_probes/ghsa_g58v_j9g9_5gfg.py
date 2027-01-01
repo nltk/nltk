@@ -13,7 +13,10 @@ def probe_ghsa_g58v_j9g9_5gfg():
 
     the designated corpus root directory (GHSA-g58v-j9g9-5gfg).
     """
-    with tempfile.TemporaryDirectory() as auth_dir, tempfile.TemporaryDirectory() as unauth_dir:
+    with (
+        tempfile.TemporaryDirectory() as auth_dir,
+        tempfile.TemporaryDirectory() as unauth_dir,
+    ):
         auth_real = os.path.realpath(auth_dir)
         unauth_real = os.path.realpath(unauth_dir)
 

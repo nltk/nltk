@@ -45,8 +45,7 @@ jobs:
             code:
               - '**/*.py'
               - 'requirements*.txt'
-              - 'setup.py'
-              - 'setup.cfg'
+              - 'pyproject.toml'
               - 'MANIFEST.in'
               - '.github/workflows/**'
               - 'tools/github_actions/**'
