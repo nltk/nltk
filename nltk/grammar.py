@@ -751,8 +751,8 @@ class CFG:
             )
 
         step1 = CFG.eliminate_start(self)
-        step2 = CFG.binarize(step1, new_token_padding)
-        step3 = CFG.remove_mixed_rules(step2, new_token_padding)
+        step2 = CFG.remove_mixed_rules(step1, new_token_padding)
+        step3 = CFG.binarize(step2, new_token_padding)
         if flexible:
             return step3
         step4 = CFG.remove_unitary_rules(step3)
@@ -796,6 +796,16 @@ class CFG:
         n_grammar = CFG(grammar.start(), result)
         return n_grammar
 
+    @staticmethod
+    def _used_nonterminal_symbols(grammar):
+        used = {grammar.start().symbol()}
+        for rule in grammar.productions():
+            used.add(rule.lhs().symbol())
+            for sym in rule.rhs():
+                if is_nonterminal(sym):
+                    used.add(sym.symbol())
+        return used
+
     @classmethod
     def binarize(cls, grammar, padding="@$@"):
         """
@@ -810,14 +820,28 @@ class CFG:
                 A@$@B => C D
         """
         result = []
+        existing_symbols = cls._used_nonterminal_symbols(grammar)
 
+        pair_symbols = {}
         for rule in grammar.productions():
             if len(rule.rhs()) > 2:
                 # this rule needs to be broken down
                 left_side = rule.lhs()
                 for k in range(0, len(rule.rhs()) - 2):
                     tsym = rule.rhs()[k]
-                    new_sym = Nonterminal(left_side.symbol() + padding + tsym.symbol())
+                    tsym_is_nt = is_nonterminal(tsym)
+                    tsym_name = tsym.symbol() if tsym_is_nt else str(tsym)
+                    pair_key = (left_side.symbol(), tsym_is_nt, tsym_name)
+                    if pair_key not in pair_symbols:
+                        base_name = left_side.symbol() + padding + tsym_name
+                        sym_name = base_name
+                        suffix = 1
+                        while sym_name in existing_symbols:
+                            sym_name = f"{base_name}_{suffix}"
+                            suffix += 1
+                        existing_symbols.add(sym_name)
+                        pair_symbols[pair_key] = Nonterminal(sym_name)
+                    new_sym = pair_symbols[pair_key]
                     new_production = Production(left_side, (tsym, new_sym))
                     left_side = new_sym
                     result.append(new_production)
@@ -865,6 +889,8 @@ class CFG:
         """
         result = []
         dummy_nonterms = {}
+        used_symbols = cls._used_nonterminal_symbols(grammar)
+
         for rule in grammar.productions():
             if not rule.is_lexical() or len(rule.rhs()) <= 1:
                 result.append(rule)
@@ -877,15 +903,19 @@ class CFG:
                 else:
                     if item not in dummy_nonterms:
                         sanitized_term = "".join(
-                            _STANDARD_NONTERM_RE.findall(item.upper())
+                            _STANDARD_NONTERM_RE.findall(str(item).upper())
                         )
-                        dummy_nonterm_symbol = (
-                            f"{sanitized_term}{padding}{sanitized_term}"
-                        )
+                        base_symbol = f"{sanitized_term}{padding}{sanitized_term}"
+                        dummy_nonterm_symbol = base_symbol
+                        suffix = 1
+                        while dummy_nonterm_symbol in used_symbols:
+                            dummy_nonterm_symbol = f"{base_symbol}_{suffix}"
+                            suffix += 1
+                        used_symbols.add(dummy_nonterm_symbol)
                         dummy_nonterms[item] = Nonterminal(dummy_nonterm_symbol)
+                        result.append(Production(dummy_nonterms[item], rhs=[item]))
 
                     new_rhs.append(dummy_nonterms[item])
-                    result.append(Production(dummy_nonterms[item], rhs=[item]))
 
             result.append(Production(rule.lhs(), new_rhs))
 
