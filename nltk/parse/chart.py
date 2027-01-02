@@ -447,6 +447,16 @@ class LeafEdge(EdgeI):
 #: a more ambiguous parse forest.
 MAX_PARSE_TREES = 1_000_000
 
+#: The maximum recursion depth that parse-tree extraction (:meth:`Chart.trees`)
+#: descends to.  A deeply nested parse -- e.g. a long unary chain such as
+#: ``A0 -> A1``, ``A1 -> A2``, ... in an *untrusted* grammar -- otherwise makes
+#: :meth:`Chart._trees` recurse once per level and raise an uncaught
+#: ``RecursionError`` (CWE-674; GHSA-r8vr-vhp5-x7v7).  Beyond this depth,
+#: extraction raises ``ValueError`` instead.  This mirrors
+#: :data:`nltk.parse.dependencygraph.MAX_DEPTH`.  Raise it if you legitimately
+#: need to read deeper parse trees.
+MAX_PARSE_DEPTH = 200
+
 
 class _ParseTreeBudget:
     """Counts constructed parse-tree nodes and aborts runaway tree extraction.
@@ -746,7 +756,7 @@ class Chart:
             self._trees(edge, complete, memo={}, tree_class=tree_class, budget=budget)
         )
 
-    def _trees(self, edge, complete, memo, tree_class, budget=None):
+    def _trees(self, edge, complete, memo, tree_class, budget=None, _depth=0):
         """
         A helper function for ``trees``.
 
@@ -756,7 +766,19 @@ class Chart:
         :param budget: A shared :class:`_ParseTreeBudget` that bounds the total
             number of parse-tree nodes built, so an exponential parse forest
             cannot exhaust time/memory (CWE-770).
+        :param _depth: The current recursion depth (internal).  Bounded by
+            :data:`MAX_PARSE_DEPTH` so a deeply nested or unary-recursive
+            grammar cannot raise an uncaught ``RecursionError`` (CWE-674).
         """
+        if _depth > MAX_PARSE_DEPTH:
+            raise ValueError(
+                "Refusing to extract parse trees: the parse tree exceeded the "
+                "recursion-depth limit of %d. A deeply nested or "
+                "unary-recursive grammar would otherwise exhaust the Python "
+                "stack and raise an uncaught RecursionError (CWE-674). Parse "
+                "with a shallower grammar, or raise "
+                "nltk.parse.chart.MAX_PARSE_DEPTH." % MAX_PARSE_DEPTH
+            )
         if budget is None:
             budget = _ParseTreeBudget(MAX_PARSE_TREES)
         # If we've seen this edge before, then reuse our old answer.
@@ -788,7 +810,8 @@ class Chart:
             # child_choices[i] is the set of choices for the tree's
             # ith child.
             child_choices = [
-                self._trees(cp, complete, memo, tree_class, budget) for cp in cpl
+                self._trees(cp, complete, memo, tree_class, budget, _depth + 1)
+                for cp in cpl
             ]
 
             # For each combination of children, add a tree.
