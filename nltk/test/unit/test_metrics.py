@@ -4,6 +4,9 @@ from nltk.metrics import (
     BigramAssocMeasures,
     QuadgramAssocMeasures,
     TrigramAssocMeasures,
+    accuracy,
+    f_measure,
+    log_likelihood,
 )
 
 ## Test the likelihood ratio metric
@@ -63,4 +66,27 @@ class TestLikelihoodRatio(unittest.TestCase):
             ValueError,
             QuadgramAssocMeasures.likelihood_ratio,
             *(1, (1, 1, 1, 1), (1, 1, 1, 1, 1, 2), (1, 1, 1, 1), 1),
+        )
+
+
+class TestScoresValidation(unittest.TestCase):
+    def test_accuracy_empty(self):
+        with self.assertRaises(ValueError):
+            accuracy([], [])
+
+    def test_log_likelihood_empty(self):
+        with self.assertRaises(ValueError):
+            log_likelihood([], [])
+
+    def test_f_measure_alpha_out_of_range(self):
+        for alpha in (-0.5, 1.5):
+            with self.assertRaises(ValueError):
+                f_measure({1, 2, 3}, {1, 4}, alpha=alpha)
+
+    def test_f_measure_alpha_bounds(self):
+        self.assertAlmostEqual(
+            f_measure({1, 2, 3}, {1, 4}, alpha=0), 1 / 3, delta=_DELTA
+        )
+        self.assertAlmostEqual(
+            f_measure({1, 2, 3}, {1, 4}, alpha=1), 0.5, delta=_DELTA
         )
