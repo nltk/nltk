@@ -37,6 +37,8 @@ def accuracy(reference, test):
     """
     if len(reference) != len(test):
         raise ValueError("Lists must have the same length.")
+    if len(test) == 0:
+        raise ValueError("Lists must not be empty.")
     return sum(x == y for x, y in zip(reference, test)) / len(test)
 
 
@@ -108,6 +110,8 @@ def f_measure(reference, test, alpha=0.5):
     :param test: A set of values to compare against the reference set.
     :rtype: float or None
     """
+    if not 0 <= alpha <= 1:
+        raise ValueError("alpha must be between 0 and 1.")
     p = precision(reference, test)
     r = recall(reference, test)
     if p is None or r is None:
@@ -131,6 +135,8 @@ def log_likelihood(reference, test):
     """
     if len(reference) != len(test):
         raise ValueError("Lists must have the same length.")
+    if len(reference) == 0:
+        raise ValueError("Lists must not be empty.")
 
     # Return the average value of dist.logprob(val).
     total_likelihood = sum(dist.logprob(val) for (val, dist) in zip(reference, test))
